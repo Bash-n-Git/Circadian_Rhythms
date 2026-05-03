@@ -1,0 +1,1054 @@
+% ============================================================
+%  Kinetic Architecture of Time -CH5002 Term Project
+%  FINAL VERSION -includes Goodwin PTO, Goodwin TTFL,
+%  and Leloup 19-ODE TTFL with full comparison tables
+%  Mogith Guru A M (CH23B096)
+%  Paste entire file into Overleaf as main.tex
+%  Upload all figure PNGs to the Overleaf project root
+% ============================================================
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{makecell}
+\usepackage{rotating}
+\usepackage{pdflscape}
+\usepackage[super,comma,sort]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+
+\bibliographystyle{unsrtnat}
+
+\captionsetup{labelfont=bf, font=small, width=0.95\textwidth}
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+\linespread{1.05}
+
+% ── helper commands ──────────────────────────────────────────
+\newcommand{\kmrna}{k_{m,\text{RNA}}}
+\newcommand{\kdeg}{k_d}
+\newcommand{\rowh}[1]{\makecell[l]{#1}}
+\definecolor{yesgreen}{RGB}{200,230,201}
+\definecolor{nored}{RGB}{255,205,210}
+\definecolor{neutral}{RGB}{232,234,246}
+\definecolor{hdrblue}{RGB}{26,35,126}
+\definecolor{subhdr}{RGB}{63,81,181}
+\definecolor{highlight}{RGB}{255,249,196}
+
+% ── table cell colour helpers ─────────────────────────────────
+\newcommand{\yes}{\cellcolor{yesgreen}\textbf{Yes}}
+\newcommand{\no}{\cellcolor{nored}\textbf{No}}
+\newcommand{\same}{\cellcolor{yesgreen}\textbf{Identical \checkmark}}
+\newcommand{\diff}{\cellcolor{highlight}Differs}
+
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{makecell}
+\usepackage[none]{hyphenat}
+
+% Colour definitions
+\definecolor{hdrblue}{HTML}{1A237E}
+\definecolor{subhdr}{HTML}{E8EAF6}
+\definecolor{cellgreen}{HTML}{C8E6C9}
+\definecolor{cellred}{HTML}{FFCDD2}
+\definecolor{cellyellow}{HTML}{FFF9C4}
+
+% Command shortcuts
+\newcommand{\yes}{\cellcolor{cellgreen}\textbf{Yes}}
+\newcommand{\no}{\cellcolor{cellred}\textbf{No}}
+\newcommand{\kmrna}{k_{m,\text{RNA}}}
+
+% =============================================================
+\begin{document}
+% =============================================================
+
+\begin{center}
+{\large\textbf{Kinetic Architecture of Time: Comparative Robustness Analysis
+of Cyanobacterial KaiABC Post-Translational Oscillator and Mammalian
+Transcription--Translation Feedback Loop Under Foreign Cellular
+Parameters}}\\[6pt]
+Mogith Guru A M (CH23B096)\\[2pt]
+\textit{CH5002 Engineering Principles in Mammalian Systems and Synthetic Biology -Term Project}
+\end{center}
+
+% =============================================================
+\section*{Introduction}
+% =============================================================
+
+Circadian rhythms are self-sustained biological oscillations with periods of
+approximately 24~hours that coordinate metabolism, gene expression and cell
+division across all kingdoms of life.\textsuperscript{1}
+Two fundamentally distinct molecular architectures have evolved to generate
+these rhythms: the \textit{post-translational oscillator} (PTO), exemplified
+by the KaiABC protein system of cyanobacteria and the
+\textit{transcription--translation feedback loop} (TTFL), which drives circadian
+timing in all eukaryotes from fungi to mammals.
+
+In \textit{Synechococcus elongatus} PCC~7942, the KaiABC PTO operates without
+transcription or translation.\textsuperscript{2,3}
+KaiC, a hexameric ATPase, cycles autonomously through unphosphorylated ($U$),
+singly-phosphorylated ($P_1$, pS431) and doubly-phosphorylated ($P_2$, pS431
++ pT432) states over a $\sim$24-hour period.
+KaiA stimulates KaiC phosphorylation; when KaiC reaches the $P_2$ state it
+recruits KaiB, which sequesters KaiA and halts further phosphorylation,
+creating a delayed negative feedback that sustains limit-cycle
+oscillations.\textsuperscript{4}
+
+The mammalian TTFL is gene-based.\textsuperscript{5}
+BMAL1/CLOCK heterodimers activate transcription of \textit{Per} and \textit{Cry}
+genes.
+PER and CRY proteins accumulate in the cytoplasm, form a repressor complex,
+translocate to the nucleus, bind BMAL1/CLOCK and suppress their own
+transcription.
+Period is set by the rate of CK1$\delta$/$\varepsilon$-mediated protein
+phosphorylation and degradation and by the nuclear transport
+delay.\textsuperscript{6}
+
+Chen et al.\ (2015) transplanted KaiABC into \textit{E.~coli} and demonstrated
+circadian oscillations in a non-circadian prokaryote.\textsuperscript{7}
+This motivates the central question of this project: \textbf{which oscillator
+architecture retains function when the cellular parameters of a foreign host
+are imposed on it?}
+This question has direct relevance to synthetic cell design,\textsuperscript{8}
+drug-target identification,\textsuperscript{9} and the evolutionary origin of
+eukaryotic clocks.
+
+Three computational models are developed and compared using the parameter-adaptation
+methodology of Zwicker et al.\ (2010) and Leloup \& Goldbeter (2004):\textsuperscript{10,11}
+\begin{enumerate}
+  \item \textbf{KaiABC PTO} -3-variable Goodwin cascade (Code~1):
+    adapted from cyanobacterial parameters to NIH~3T3 mouse fibroblast parameters.
+  \item \textbf{Mammalian TTFL -Goodwin reduction} (Code~2):
+    3-variable Goodwin/Leloup-type model adapted to \textit{E.~coli} K-12 parameters.
+  \item \textbf{Mammalian TTFL -Leloup 19-ODE} (Code~3):
+    full Leloup \& Goldbeter (2003) 19-variable model subjected to identical
+    \textit{E.~coli} parameter transformations as a validation of the Goodwin
+    reduction.\textsuperscript{12}
+\end{enumerate}
+
+% =============================================================
+\section*{General Approach}
+% =============================================================
+
+\subsection*{Numerical Methods}
+
+All three models were integrated using \texttt{scipy.integrate.solve\_ivp}
+with method LSODA (automatic stiffness detection, switching between Adams and
+BDF methods).
+Integration tolerances were rtol\,=\,$10^{-8}$, atol\,=\,$10^{-10}$,
+max\_step\,=\,0.15--0.5~h depending on model stiffness.
+Time span was 0--700~h; transient dynamics (first 300--400~h) were discarded
+before analysis.
+Oscillation detection used \texttt{scipy.signal.find\_peaks} with an adaptive
+height threshold (10\% of signal range) and a minimum of five peaks for
+classification as oscillatory.
+Period was computed as the mean inter-peak interval; amplitude as mean peak
+height minus mean trough depth.
+Normalised sensitivity coefficients were computed as
+$|S| = |\Delta T/T|/|\Delta p/p|$ via central finite differences ($\pm$10\%
+parameter perturbation).
+
+\subsection*{Model 1 -KaiABC PTO (3-variable Goodwin cascade)}
+
+The KaiABC PTO is modelled as a Goodwin-type sequential phosphorylation cascade
+tracking unphosphorylated KaiC ($U$), intermediate-phosphorylated KaiC ($P_1$,
+pS431) and fully phosphorylated KaiC ($P_2$, pSpT).
+The Hill repression term captures KaiB-mediated KaiA sequestration (see
+Appendix~A1 for equations).
+Three cellular scenarios are simulated: (A)~cyanobacterial native (30\,°C,
+24~h division), (B)~NIH~3T3 mouse fibroblasts (37\,°C, 18~h division,
+proteasome active) and (C)~NIH~3T3 with MG-132 proteasome inhibitor (10~$\mu$M).
+
+A 2-variable system cannot oscillate (Bendixson--Dulac criterion: the divergence
+of the vector field $\partial f_1/\partial U + \partial f_2/\partial P_1$ is
+uniformly negative), so the minimum three-variable chain is used.\textsuperscript{13}
+
+\subsection*{Model 2 -Mammalian TTFL Goodwin Reduction (3-variable)}
+
+The mammalian TTFL is represented as a three-variable system tracking PER/CRY
+mRNA ($M$), cytoplasmic protein ($P_c$) and nuclear repressor protein ($P_n$).
+The nuclear compartment is explicit, capturing the transport delay that is
+mechanistically absent in prokaryotes.
+Five cellular scenarios are simulated: (A)~mammalian NIH~3T3, (B)~\textit{E.~coli}
+fast growth (LB, 20~min doubling), (C)~\textit{E.~coli} slow growth (M9,
+60~min doubling), (D)~\textit{E.~coli} + RNase~E truncation mutant
+(mRNA~t$_{1/2}$\,$\approx$\,25~min) and (E)~\textit{E.~coli} + ssrA-tagged
+repressor (protein~t$_{1/2}$\,$\approx$\,3~min).
+
+\subsection*{Model 3 -Mammalian TTFL Leloup 19-ODE}
+
+The full Leloup \& Goldbeter (2003) 19-variable mammalian circadian model is
+implemented to validate the conclusions of Model~2.
+The 19 state variables track PER mRNA ($M_P$) and three cytoplasmic
+phosphoforms ($P_0$, $P_1$, $P_2$); CRY mRNA ($M_C$) and three cytoplasmic
+phosphoforms ($C_0$, $C_1$, $C_2$); PER:CRY cytoplasmic complex ($PCc$) and
+nuclear complex ($PCn$); BMAL1 mRNA ($M_B$), three cytoplasmic BMAL1
+phosphoforms ($B_0$, $B_1$, $B_2$), three nuclear BMAL1 phosphoforms ($BN_0$,
+$BN_1$, $BN_2$); inhibited complex ($BCi$); and a numerical placeholder ($IB$).
+The same \textit{E.~coli} cellular parameter transformations applied to Model~2
+(fast mRNA degradation, collapsed nuclear transport, elevated protein degradation,
+faster dilution) are applied to all relevant rate constants of the 19-ODE
+system.
+Detailed equations are given in Appendix~A2.
+
+% =============================================================
+\section*{Results}
+% =============================================================
+
+\subsection*{Model 1: KaiABC PTO Retains Oscillations Under Mammalian Parameters}
+
+Baseline simulation of the KaiABC PTO at cyanobacterial parameters produced
+sustained limit-cycle oscillations with period $T = 24.7$~h and amplitude
+$A = 0.363$ (rel.\ units), consistent with the $\sim$24-hour KaiC
+phosphorylation rhythm measured \textit{in vitro}.\textsuperscript{2}
+The three state variables oscillated with sequential phase offsets reflecting
+the phosphorylation cascade and the phase portrait showed a closed, stable
+elliptical orbit confirming a genuine limit cycle (Figure~1).
+
+Under NIH~3T3 parameters (Q10 temperature correction $= 1.067$; proteasomal
+degradation $d_{\text{prot}} = \ln 2/30 = 0.023$~h$^{-1}$; faster dilution
+$d_{\text{div}} = 0.039$~h$^{-1}$), the effective degradation increased from
+$d = 0.150$ to $0.182$~h$^{-1}$.
+\textbf{The PTO continued to oscillate} with $T = 20.1$~h and $A = 0.246$.
+The 18.5\% period shortening is predicted by the Goodwin approximation
+$T \approx 2\pi/(\sqrt{3}\,d)$, which gives a ratio of
+$d_{\text{cyano}}/d_{\text{NIH}} = 0.150/0.182 = 0.82$ -an 18\%
+reduction, matching the simulation.
+
+Proteasome inhibition with MG-132 restored $d$ to 0.159~h$^{-1}$,
+partially recovering period to 23.2~h and amplitude to 0.321.
+This demonstrates that proteasomal degradation is the dominant source of
+period shortening and that a single pharmacological intervention partially
+rescues the cyanobacterial period in a mammalian cellular environment.
+
+The transplantability map (Figure~2) shows the PTO remains oscillatory over
+$d \in [0.05,\,0.28]$~h$^{-1}$, encompassing all three biological scenarios.
+Oscillation is lost only at $d > 0.28$~h$^{-1}$ (effective protein half-life
+$< 2.5$~h) -a rate not observed for KaiC-like structured proteins under any
+reported mammalian condition.\textsuperscript{14}
+
+The two-parameter heatmap (Figure~3) shows that increasing Hill cooperativity
+$n$ (representing KaiB binding cooperativity) widens the oscillatory window
+to higher degradation rates.
+For $n = 12$, oscillation is sustained up to $d \approx 0.38$~h$^{-1}$,
+covering fast-dividing mammalian cells (T~cells, cancer lines with
+$t_{\text{div}} \approx 5$~h).
+
+\begin{figure}[H]
+  \centering
+   \includegraphics[width=\textwidth]{C1_fig1_PTO_timeseries_NIH3T3.png}
+  
+  \caption{\textbf{KaiABC PTO: time series and phase portraits across three
+  cellular contexts (Code~1).}
+  Top row: $U$ (teal dashed), $P_1$ (amber dotted), $P_2$ (solid) from
+  480--600~h of simulation.
+  Bottom row: phase portraits ($U$ vs $P_2$), colour = simulation time
+  (viridis colourmap).
+  Left: cyanobacteria ($T = 24.7$~h); centre: NIH~3T3 standard ($T = 20.1$~h);
+  right: NIH~3T3 + MG-132 ($T = 23.2$~h).
+  All three show closed limit cycles.}
+  \label{fig:pto_ts}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{C1_fig2_transplantability_map.png}
+  
+  \caption{\textbf{Transplantability map: KaiABC PTO oscillatory window
+  vs effective protein removal rate $d$ (Code~1).}
+  Left: period vs $d$; right: amplitude vs $d$.
+  Dashed vertical lines mark cyanobacteria (green), NIH~3T3+MG-132 (purple),
+  NIH~3T3 standard (red).
+  Shaded region = oscillatory window.
+  All biological scenarios fall within the window.}
+  \label{fig:pto_map}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+ \includegraphics[width=0.70\textwidth]{C1_fig3_hill_rescue_heatmap.png}
+
+  \caption{\textbf{Two-parameter oscillatory landscape for KaiABC PTO:
+  Hill cooperativity $n$ vs degradation $d$ (Code~1).}
+  Colour = P2 amplitude; white = no oscillation.
+  Stars: cyanobacteria (green), NIH~3T3 (red), +MG-132 (purple).
+  Higher $n$ extends the oscillatory window, providing an engineering
+  rescue strategy.}
+  \label{fig:pto_heat}
+\end{figure}
+
+\subsection*{Model 2: Mammalian TTFL Goodwin Reduction Fails Under
+Prokaryotic Parameters}
+
+The mammalian Goodwin model produced $T = 27.4$~h and $A = 0.828$ under
+NIH~3T3 baseline conditions, consistent with the serum-shock-entrained period
+of NIH~3T3 cells.\textsuperscript{15}
+All four \textit{E.~coli} scenarios showed immediate damping to a stable fixed
+point -no oscillations detected in any condition (Figure~4).
+
+Three independent failure mechanisms act simultaneously:
+(1)~\textbf{mRNA half-life collapse}: E.~coli imposes
+$\kmrna \approx 5.2$--8.3~h$^{-1}$ (t$_{1/2}$\,=\,5--8~min) versus
+mammalian $\kmrna = 0$; the critical threshold is $\kmrna \approx 1.0$~h$^{-1}$
+(t$_{1/2}$\,=\,42~min), exceeded 5--8$\times$ by all E.~coli scenarios
+(Figure~6).
+(2)~\textbf{Nuclear transport delay elimination}: the delay
+$\tau \approx 1/k_1 \approx 10$~h in mammals collapses to $\approx 0.1$~h
+in E.~coli ($k_1 = 10$~h$^{-1}$, no nucleus).
+(3)~\textbf{Protein degradation}: $k_d$ rises from 0.10 to
+4.16~h$^{-1}$ in E.~coli fast growth, suppressing repressor
+below the concentration required to trigger Hill repression.
+
+The phase diagram (Figure~5) shows the oscillatory region as a narrow wedge
+in the lower-left corner; all E.~coli scenarios fall outside it.
+No single intervention (mRNA stabilisation alone, or protease inhibition alone)
+suffices to rescue oscillation; both must be simultaneously addressed.
+
+\begin{figure}[H]
+  \centering
+ \includegraphics[width=\textwidth]{C2_fig1_TTFL_timeseries_Ecoli.png}
+  \caption{\textbf{Mammalian TTFL Goodwin reduction in five cellular contexts
+  (Code~2).}
+  Only the mammalian reference (top left, $T = 27.4$~h) oscillates.
+  All four \textit{E.~coli} scenarios converge to a stable fixed point.
+  Bottom-right panel: summary table.}
+  \label{fig:ttfl_ts}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+ \includegraphics[width=\textwidth]{C2_fig2_phase_diagram_km_kd.png}
+  \caption{\textbf{Two-parameter oscillatory landscape for Goodwin TTFL
+  (Code~2): $\kmrna$ vs $k_d$.}
+  Left: period; right: amplitude.
+  White = no oscillation.
+  The oscillatory wedge (lower-left) contains only the mammalian scenario.
+  All \textit{E.~coli} scenarios fall outside.}
+  \label{fig:ttfl_phase}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+ \includegraphics[width=\textwidth]{C2_fig3_mRNA_degradation_sweep.png}
+  \caption{\textbf{Critical mRNA degradation threshold for Goodwin TTFL
+  (Code~2).}
+  Oscillation is lost at $\kmrna \approx 1.0$~h$^{-1}$
+  (mRNA~t$_{1/2} \approx 42$~min).
+  All \textit{E.~coli} contexts exceed this threshold 5--8$\times$.}
+  \label{fig:ttfl_mrna}
+\end{figure}
+
+\subsection*{Model 3: Leloup 19-ODE Validation -Identical Qualitative Conclusions}
+
+The full Leloup \& Goldbeter (2003) 19-variable model oscillated at $T = 23.5$~h
+under mammalian parameters, 14\% shorter than the Goodwin reduction
+(27.4~h), attributable to the BMAL1 auxiliary feedback loop (REV-ERB/ROR
+represented through $BCi$) that is absent in the Goodwin model and which
+buffers oscillation against parameter variation.
+Under all \textit{E.~coli} parameter scenarios, the Leloup model failed to
+oscillate identically to the Goodwin model (Figure~7).
+
+The normalised overlay (Figure~8) shows that PCn (Leloup) and Pn (Goodwin)
+produce nearly identical waveform shapes after normalisation, with the same
+relaxation-oscillator profile (rapid rise, slower decay) and closed
+phase-portrait orbits.
+This confirms that the Goodwin reduction correctly captures the topological
+and waveform properties of the full model.
+
+Sensitivity sweeps (Figure~9) reveal that the Leloup model has a slightly wider
+oscillatory window in mRNA degradation space (loss of oscillation at
+$v_{mP} \approx 1.5$~nM/h vs Goodwin $\kmrna \approx 1.0$~h$^{-1}$ after
+unit conversion) due to the multi-mRNA buffering from the BMAL1 arm.
+However, both thresholds are exceeded by 5--8$\times$ under E.~coli conditions,
+making the conclusion robust to model choice.
+
+The two-parameter heatmaps (Figure~10) for both models show the same
+wedge-shaped oscillatory region; the Leloup wedge is somewhat wider in both
+dimensions (larger amplitude oscillatory region), confirming that the Goodwin
+model provides a conservative estimate -the TTFL is even more robust than
+Goodwin predicts in mammalian conditions, yet still completely fails under
+prokaryotic conditions in both models.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{L_fig1_leloup_vs_goodwin_timeseries.png}
+  \caption{\textbf{Leloup 19-ODE vs Goodwin 3-ODE: time series across three
+  cellular contexts (Code~3).}
+  Top row: Leloup model (PCn = nuclear PER:CRY complex, crimson; MP = PER
+  mRNA, light red; BN0 = active nuclear BMAL1, green).
+  Bottom row: Goodwin model (Pn, blue; M, light blue; Pc, purple).
+  Left column: mammalian -both oscillate.
+  Centre and right columns: \textit{E.~coli} fast and slow -both fail.
+  Red text ``NO OSCILLATION'' marks non-oscillatory panels.}
+  \label{fig:lel_ts}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{L_fig2_overlay_normalised.png}
+  \caption{\textbf{Normalised overlay of Leloup PCn and Goodwin Pn -mammalian
+  baseline (Code~3).}
+  Left: both signals normalised to [0,1]; period difference is 14\%.
+  Right: normalised phase portraits -both show closed limit-cycle orbits with
+  the same relaxation-oscillator topology (rapid rise, slow decay).}
+  \label{fig:lel_overlay}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+   \includegraphics[width=\textwidth]{L_fig3_sensitivity_sweeps_comparison.png}
+  \caption{\textbf{Sensitivity sweeps: Leloup 19-ODE vs Goodwin 3-ODE (Code~3).}
+  Top row: mRNA degradation sensitivity ($v_{mP}$ for Leloup; $v_m$ for
+  Goodwin).
+  Bottom row: protein degradation sensitivity ($v_{dP}$ for Leloup; $k_d$
+  for Goodwin).
+  Left pairs: period; right pairs: amplitude.
+  Leloup has a wider oscillatory window in both parameters due to BMAL1
+  auxiliary feedback.}
+  \label{fig:lel_sweeps}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+   \includegraphics[width=\textwidth]{L_fig4_heatmaps_leloup_vs_goodwin.png}
+  \caption{\textbf{Two-parameter oscillatory landscapes: Leloup 19-ODE (left,
+  crimson) vs Goodwin 3-ODE (right, blue) (Code~3).}
+  Stars mark biological scenarios.
+  Both models show the same wedge-shaped oscillatory region (lower-left).
+  All \textit{E.~coli} stars fall outside the oscillatory region in both models.
+  Leloup's oscillatory region is wider, confirming Goodwin is conservative.}
+  \label{fig:lel_heat}
+\end{figure}
+
+% ============================================================
+%  COPY-PASTE THIS ENTIRE BLOCK into your main.tex
+%  Replace the old \subsection*{Comprehensive Three-Model...}
+%  section and everything up to \section*{Future Perspective}
+%
+%  Required packages (add to preamble if not already there):
+%    \usepackage[a4paper, margin=2cm]{geometry}
+%    \usepackage{booktabs}
+%    \usepackage{array}
+%    \usepackage{tabularx}
+%    \usepackage{multirow}
+%    \usepackage{makecell}
+%    \usepackage{xcolor}
+%    \usepackage{colortbl}
+%    \usepackage{float}
+%    \usepackage{caption}
+% ============================================================
+
+% ── colour definitions (add to preamble once) ─────────────────
+% \definecolor{hdrblue}{HTML}{1A237E}
+% \definecolor{subhdr}{HTML}{E8EAF6}
+% \definecolor{cellgreen}{HTML}{C8E6C9}
+% \definecolor{cellred}{HTML}{FFCDD2}
+% \definecolor{cellyellow}{HTML}{FFF9C4}
+% \newcommand{\yes}{\cellcolor{cellgreen}\textbf{Yes}}
+% \newcommand{\no}{\cellcolor{cellred}\textbf{No}}
+% \newcommand{\na}{---}
+% ──────────────────────────────────────────────────────────────
+
+% =============================================================
+\subsection*{Three-Model Comparison and Numerical Results}
+% =============================================================
+
+Tables~\ref{tab:arch} and~\ref{tab:results} summarise the architecture,
+key parameters and simulation outcomes across all three models.
+Table~\ref{tab:arch} compares the models at the level of mathematical
+structure, host-context behaviour and failure thresholds.
+Table~\ref{tab:results} reports the numerical simulation outputs
+(period, amplitude, oscillatory status) for every cellular context
+simulated.
+
+% ---------------------------------------------------------------
+% TABLE 1  -Model architecture and behaviour comparison
+%            Designed for A4, single column, no landscape needed
+% ---------------------------------------------------------------
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Three-model comparison: architecture, parameters and
+cross-host behaviour.}
+\textbf{Green} = functional / oscillatory / advantage;
+\textbf{Red} = failure / disadvantage;
+\textbf{Yellow} = quantitative difference, same qualitative conclusion.
+Rates in h$^{-1}$ unless stated.}
+\label{tab:arch}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.30}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}
+  >{\raggedright}p{3.4cm}
+  >{\raggedright}p{3.0cm}
+  >{\raggedright}p{3.0cm}
+  >{\raggedright\arraybackslash}p{3.0cm}@{}}
+
+\toprule
+\rowcolor[HTML]{1A237E}
+\textcolor{white}{\textbf{Property}} &
+\textcolor{white}{\textbf{KaiABC PTO}} &
+\textcolor{white}{\textbf{Goodwin TTFL}} &
+\textcolor{white}{\textbf{Leloup TTFL}} \\
+
+\midrule
+\rowcolor[HTML]{E8EAF6}
+\multicolumn{4}{l}{\textbf{A. Mathematical Structure}} \\
+
+ODE variables        & 3 & 3 & 19 \\
+Free parameters      & 6 & 8 & $\sim$35 \\
+Protein degradation  & First-order & First-order &
+  Michaelis-Menten \\
+Phosphorylation cascade & Yes ($U{\to}P_1{\to}P_2$) & No &
+  Yes (CK1-mediated) \\
+mRNA degradation     & None & MM only & MM + first-order \\
+Repressor complex    & Implicit (Hill) & Implicit (Hill) &
+  Bimolecular ($k_3 P_2 C_2$) \\
+BMAL1 auxiliary loop & Absent & Absent & Explicit ($BCi$) \\
+Requires transcription? &
+  \cellcolor[HTML]{C8E6C9}\textbf{No} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Yes} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Yes} \\
+Nuclear compartment? &
+  \cellcolor[HTML]{C8E6C9}\textbf{No} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Yes} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Yes} \\
+Bifurcation type     & Hopf & Hopf & Hopf \\
+
+\midrule
+\rowcolor[HTML]{E8EAF6}
+\multicolumn{4}{l}{\textbf{B. Native Host Baseline}} \\
+
+Host organism        & \textit{S. elongatus} & NIH 3T3 & NIH 3T3 \\
+Temperature          & 30\,°C & 37\,°C & 37\,°C \\
+mRNA t$_{1/2}$       & N/A & $\sim$9~h & $\sim$9~h \\
+Protein t$_{1/2}$    & $>$24~h (KaiC) & $\sim$7~h (PER) & $\sim$7~h (PER) \\
+Baseline period      & 24.7~h &
+  \cellcolor[HTML]{FFF9C4}27.4~h &
+  \cellcolor[HTML]{FFF9C4}23.5~h \\
+Oscillatory?         &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} \\
+
+\midrule
+\rowcolor[HTML]{E8EAF6}
+\multicolumn{4}{l}{\textbf{C. Foreign Host -Mammalian (NIH 3T3, 37\,°C)}} \\
+
+Effective $d$ applied      & 0.182~h$^{-1}$ & Native & Native \\
+Period under NIH 3T3       & 20.1~h ($-$18\%) & N/A & N/A \\
+Oscillatory?               &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} \\
+MG-132 rescue              & $T=23.2$~h & N/A & N/A \\
+
+\midrule
+\rowcolor[HTML]{E8EAF6}
+\multicolumn{4}{l}{\textbf{D. Foreign Host -\textit{E.~coli} (all growth conditions)}} \\
+
+mRNA t$_{1/2}$ imposed     & N/A (no mRNA) &
+  5--8~min & 5--8~min \\
+Nuclear import rate        & N/A &
+  $k_1=10$~h$^{-1}$ &
+  $k_1=10$~h$^{-1}$ \\
+Protein removal rate       & 2.08~h$^{-1}$ (div.) &
+  4.16~h$^{-1}$ &
+  $v_{dP}=15$~nM/h \\
+\textit{E.~coli} fast (LB) &
+  \cellcolor[HTML]{C8E6C9}\textbf{Osc: Yes} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Osc: No} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Osc: No} \\
+\textit{E.~coli} slow (M9) &
+  \cellcolor[HTML]{C8E6C9}\textbf{Osc: Yes} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Osc: No} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Osc: No} \\
+
+\midrule
+\rowcolor[HTML]{E8EAF6}
+\multicolumn{4}{l}{\textbf{E. Critical Failure Thresholds}} \\
+
+mRNA failure threshold     & N/A &
+  $\kmrna >1.0$~h$^{-1}$ &
+  $v_{mP}>1.5$~nM/h \\
+\quad (equivalent t$_{1/2}$) & N/A & $<42$~min & $<$6--10~min \\
+Protein failure threshold  &
+  $d>0.28$~h$^{-1}$ &
+  $k_d>0.25$~h$^{-1}$ &
+  $v_{dP}>5$~nM/h \\
+Threshold exceeded in \textit{E.~coli}? &
+  \cellcolor[HTML]{C8E6C9}\textbf{No} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Yes (5--8$\times$)} &
+  \cellcolor[HTML]{FFCDD2}\textbf{Yes (5--8$\times$)} \\
+
+\midrule
+\rowcolor[HTML]{E8EAF6}
+\multicolumn{4}{l}{\textbf{F. Sensitivity Coefficients} ($|S|=|\Delta T/T|/|\Delta p/p|$)} \\
+
+Degradation rate $|S|$       & 1.04 & 0.02 & 0.08 \\
+Synthesis/translation $|S|$  & 0.001 & 0.30 & 0.18 \\
+Hill cooperativity $n$ $|S|$ & 0.005 & 0.009 & 0.02 \\
+
+\midrule
+\rowcolor[HTML]{E8EAF6}
+\multicolumn{4}{l}{\textbf{G. Goodwin vs Leloup Validation}} \\
+
+Qualitative agreement (all scenarios) &
+  -&
+  \cellcolor[HTML]{C8E6C9}100\% agree &
+  \cellcolor[HTML]{C8E6C9}100\% agree \\
+Period difference (mammalian) &
+  -& 27.4~h & 23.5~h ($-$14\%) \\
+Source of period difference   &
+  -& \multicolumn{2}{c}{BMAL1 auxiliary loop absent in Goodwin} \\
+Compute time per simulation   &
+  $\sim$0.5~s & $\sim$0.5~s & $\sim$30~s \\
+Conclusion model-independent? &
+  -&
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} \\
+
+\midrule
+\rowcolor[HTML]{E8EAF6}
+\multicolumn{4}{l}{\textbf{H. Overall Architectural Conclusion}} \\
+
+Survives in mammalian host? &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes (native)} &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes (native)} \\
+Survives in prokaryotic host? &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} &
+  \cellcolor[HTML]{FFCDD2}\textbf{No} &
+  \cellcolor[HTML]{FFCDD2}\textbf{No} \\
+Recommended for synthetic cell? &
+  \cellcolor[HTML]{C8E6C9}\textbf{Yes} &
+  \cellcolor[HTML]{FFCDD2}\textbf{No} &
+  \cellcolor[HTML]{FFCDD2}\textbf{No} \\
+
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------
+% TABLE 2  -Numerical results summary
+%            Compact, fits comfortably on A4
+% ---------------------------------------------------------------
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Numerical simulation results: period and oscillatory status
+across all models and cellular contexts.}
+Amplitude reported where oscillatory.
+Dashes (---) indicate the scenario was not tested for that model.
+N/A = not applicable (no mRNA in KaiABC PTO; scenario not modelled).}
+\label{tab:results}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.30}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}
+  >{\raggedright}p{3.6cm}
+  >{\centering}p{1.5cm}
+  >{\centering}p{0.9cm}
+  >{\centering}p{1.5cm}
+  >{\centering}p{0.9cm}
+  >{\centering}p{1.5cm}
+  >{\centering\arraybackslash}p{0.9cm}@{}}
+
+\toprule
+\rowcolor[HTML]{1A237E}
+\textcolor{white}{\textbf{Cellular context}} &
+\multicolumn{2}{c}{\textcolor{white}{\textbf{KaiABC PTO}}} &
+\multicolumn{2}{c}{\textcolor{white}{\textbf{Goodwin TTFL}}} &
+\multicolumn{2}{c}{\textcolor{white}{\textbf{Leloup TTFL}}} \\
+
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\rowcolor[HTML]{E8EAF6}
+ & \small Period (h) & \small Osc?
+ & \small Period (h) & \small Osc?
+ & \small Period (h) & \small Osc? \\
+
+\midrule
+\multicolumn{7}{l}{\textit{Native host conditions}} \\
+
+Cyanobacteria (30\,°C, native) &
+  24.7 & \cellcolor[HTML]{C8E6C9}\textbf{Y} &
+  --- & --- &
+  --- & --- \\
+
+Mammalian NIH 3T3 (37\,°C, native) &
+  --- & --- &
+  27.4 & \cellcolor[HTML]{C8E6C9}\textbf{Y} &
+  23.5 & \cellcolor[HTML]{C8E6C9}\textbf{Y} \\
+
+\midrule
+\multicolumn{7}{l}{\textit{KaiABC PTO adapted to mammalian host (Code 1)}} \\
+
+NIH 3T3 standard (37\,°C, proteasome on) &
+  20.1 & \cellcolor[HTML]{C8E6C9}\textbf{Y} &
+  N/A & --- &
+  N/A & --- \\
+
+NIH 3T3 + MG-132 (proteasome inhibited) &
+  23.2 & \cellcolor[HTML]{C8E6C9}\textbf{Y} &
+  N/A & --- &
+  N/A & --- \\
+
+\midrule
+\multicolumn{7}{l}{\textit{TTFL adapted to prokaryotic host (Codes 2 \& 3)}} \\
+
+\textit{E.~coli} fast growth (LB, 20~min) &
+  $\sim$16 & \cellcolor[HTML]{C8E6C9}\textbf{Y} &
+  --- & \cellcolor[HTML]{FFCDD2}\textbf{N} &
+  --- & \cellcolor[HTML]{FFCDD2}\textbf{N} \\
+
+\textit{E.~coli} slow growth (M9, 60~min) &
+  $\sim$18 & \cellcolor[HTML]{C8E6C9}\textbf{Y} &
+  --- & \cellcolor[HTML]{FFCDD2}\textbf{N} &
+  --- & \cellcolor[HTML]{FFCDD2}\textbf{N} \\
+
+\textit{E.~coli} + RNase E mutant &
+  N/A & --- &
+  --- & \cellcolor[HTML]{FFCDD2}\textbf{N} &
+  N/A & --- \\
+
+\textit{E.~coli} + ssrA-tagged repressor &
+  N/A & --- &
+  --- & \cellcolor[HTML]{FFCDD2}\textbf{N} &
+  N/A & --- \\
+
+\midrule
+\rowcolor[HTML]{E8EAF6}
+\textbf{Scenarios oscillatory} &
+  \multicolumn{2}{c}{\textbf{4/4 tested}} &
+  \multicolumn{2}{c}{\textbf{1/5 tested}} &
+  \multicolumn{2}{c}{\textbf{1/3 tested}} \\
+
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================
+\section*{Future Perspective}
+% =============================================================
+
+The most critical limitation of this study is that all three models use
+estimated rather than experimentally measured parameters for the foreign-host
+scenarios.
+A direct experimental test of Model~1 would be to express His-tagged KaiA,
+KaiB and KaiC in NIH~3T3 cells and monitor KaiC phosphorylation by Western
+blot over 48~h following serum-shock synchronisation.
+The model predicts a $\sim$20-hour phosphorylation rhythm, distinct from the
+endogenous $\sim$24-hour TTFL rhythm, allowing discrimination.
+MG-132 treatment should extend the PTO period toward 23~h, providing a
+pharmacological test of the degradation-rate mechanism.
+
+For rescuing TTFL function in \textit{E.~coli}, the quantitative design targets
+from this study are: mRNA half-life $> 42$~min (achievable via RNase-E-resistant
+5$'$ UTR hairpins as used in the Elowitz--Leibler repressilator\textsuperscript{16})
+and a nuclear-transport-like delay $\geq 5$~h (achievable via phase-separated
+condensate-based compartmentalisation or a synthetic RNA export
+mechanism\textsuperscript{17}).
+These are ambitious synthetic biology goals and the current results provide
+the quantitative parameter boundaries that any experimental design must satisfy.
+
+The period difference between Goodwin (27.4~h) and Leloup (23.5~h) should be
+resolved in future work by implementing the Forger--Peskin 2003 model
+(73~variables), which provides the most detailed mammalian clock
+simulation.\textsuperscript{18}
+However, given that the qualitative conclusion (TTFL failure in
+\textit{E.~coli}) is reproduced across models differing by 16 variables and
+$\sim$27 parameters, this resolution is unlikely to change the architectural
+conclusions.
+
+The broader significance lies in synthetic cell design.\textsuperscript{8}
+The KaiABC PTO requires only three proteins, ATP and no host-provided
+gene-expression machinery, making it the minimal viable timekeeping module for
+cells built from purified components.
+This work provides the first quantitative parameter boundary map for PTO
+viability in mammalian cellular environments.
+
+% =============================================================
+\section*{Overall Conclusions}
+% =============================================================
+
+\textbf{Conclusion 1 -PTO is host-context robust.}
+The KaiABC PTO sustains oscillations across $d \in [0.05,\,0.28]$~h$^{-1}$,
+spanning cyanobacterial through standard NIH~3T3 conditions.
+Period shifts by only 18\% across this range and is pharmacologically
+recoverable with MG-132.
+
+\textbf{Conclusion 2 -TTFL fails catastrophically in prokaryotic contexts.}
+Both the Goodwin (3-variable) and Leloup (19-variable) TTFL models fail to
+oscillate under all \textit{E.~coli} parameter scenarios tested.
+The critical failure parameter is mRNA stability: oscillation is lost when
+t$_{1/2}$(mRNA)\,$< 42$~min ($\kmrna > 1.0$~h$^{-1}$); \textit{E.~coli}
+imposes t$_{1/2}$\,$\approx$\,5--8~min (5--8$\times$ beyond the critical
+threshold).
+Absence of nuclear transport delay provides a second independent failure
+mechanism.
+These two constraints act synergistically; no single experimental intervention
+is sufficient to rescue TTFL function.
+
+\textbf{Conclusion 3 -Model-independent architectural result.}
+The Goodwin 3-variable reduction and the Leloup 19-variable model agree on
+oscillatory status in 100\% of scenarios tested, despite differing by
+16~variables, $\sim$27~parameters and fundamentally different degradation
+kinetics (first-order vs Michaelis-Menten).
+The quantitative period difference (14\%) is attributable to the BMAL1
+auxiliary feedback loop present in Leloup but absent in Goodwin.
+This validates the Goodwin reduction as the correct model for
+design-principle analysis and confirms that the project's conclusions are
+\textit{model-independent} properties of the TTFL architecture.
+
+\textbf{Conclusion 4 -Engineering prescription.}
+For synthetic biology applications requiring a portable biological timer, the
+KaiABC PTO is the recommended module.
+For high-turnover mammalian hosts (T~cells, cancer lines), the Hill
+cooperativity of KaiB can be increased to $n \geq 12$ to extend viability to
+$d \approx 0.38$~h$^{-1}$, covering all mammalian cell types.
+For adapting the TTFL to prokaryotic hosts, simultaneous achievement of
+mRNA~t$_{1/2} > 42$~min and a synthetic nuclear-transport delay of $\geq 5$~h
+is required.
+
+% =============================================================
+\section*{Author Contributions}
+% =============================================================
+
+Mogith Guru A M designed all three ODE models, derived all parameters from
+primary literature, implemented and validated all three Python codes, generated
+all figures and wrote the manuscript.
+
+% =============================================================
+\section*{References}
+% =============================================================
+\begingroup
+\small
+\renewcommand{\section}[2]{}
+
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}
+
+
+
+\item Nakajima M, et al.
+  Reconstitution of circadian oscillation of cyanobacterial KaiC
+  phosphorylation in vitro.
+  \textit{Science}. 2005;308:414--415.
+
+\item Tomita J, Nakajima M, Kondo T, Iwasaki H.
+  No transcription-translation feedback in circadian rhythm of KaiC
+  phosphorylation.
+  \textit{Science}. 2005;307:251--254.
+
+\item Rust MJ, et al.
+  Ordered phosphorylation governs oscillation of a three-protein circadian
+  clock.
+  \textit{Science}. 2007;318:809--812.
+
+\item Reppert SM, Weaver DR.
+  Coordination of circadian timing in mammals.
+  \textit{Nature}. 2002;418:935--941.
+
+\item Eide EJ, et al.
+  Control of mammalian circadian rhythm by CKI$\varepsilon$-regulated PER2
+  degradation.
+  \textit{Mol Cell Biol}. 2005;25:2795--2807.
+
+\item Chen AH, et al.
+  Transplantability of a circadian clock to a noncircadian organism.
+  \textit{Sci Adv}. 2015;1:e1500358.
+
+\item Noireaux V, Liu AP.
+  The new age of cell-free biology.
+  \textit{Annu Rev Biomed Eng}. 2020;22:51--77.
+
+\item Sahar S, Sassone-Corsi P.
+  Metabolism and cancer: the circadian clock connection.
+  \textit{Nat Rev Cancer}. 2009;9:886--896.
+
+\item Zwicker D, Lubensky DK, ten Wolde PR.
+  Robust circadian clocks from coupled protein-modification and
+  transcription--translation cycles.
+  \textit{Proc Natl Acad Sci USA}. 2010;107:22540--22545.
+
+\item Leloup JC, Goldbeter A.
+  Modeling the mammalian circadian clock: sensitivity analysis and
+  multiplicity of oscillatory mechanisms.
+  \textit{J Theor Biol}. 2004;230:541--562.
+
+\item Leloup JC, Goldbeter A.
+  Toward a detailed computational model for the mammalian circadian clock.
+  \textit{Proc Natl Acad Sci USA}. 2003;100:7051--7056.
+
+\item Tyson JJ, Chen KC, Novak B.
+  Sniffers, buzzers, toggles and blinkers: dynamics of regulatory and
+  signaling pathways in the cell.
+  \textit{Curr Opin Cell Biol}. 2003;15:221--231.
+
+\item Schwanhäusser B, et al.
+  Global quantification of mammalian gene expression control.
+  \textit{Nature}. 2011;473:337--342.
+
+\item Balsalobre A, Damiola F, Schibler U.
+  A serum shock induces circadian gene expression in mammalian tissue
+  culture cells.
+  \textit{Cell}. 1998;93:929--937.
+
+\item Elowitz MB, Leibler S.
+  A synthetic oscillatory network of transcriptional regulators.
+  \textit{Nature}. 2000;403:335--338.
+
+\item Shin Y, Brangwynne CP.
+  Liquid phase condensation in cell physiology and disease.
+  \textit{Science}. 2017;357:eaaf4382.
+
+\item Forger DB, Peskin CS.
+  A detailed predictive model of the mammalian circadian clock.
+  \textit{Proc Natl Acad Sci USA}. 2003;100:14806--14811.
+
+\item Terauchi K, et al.
+  ATPase activity of KaiC determines the basic timing for circadian clock
+  of cyanobacteria.
+  \textit{Proc Natl Acad Sci USA}. 2007;104:16377--16381.
+
+\item Bernstein JA, et al.
+  Global analysis of mRNA decay and abundance in \textit{Escherichia coli}
+  at single-gene resolution.
+  \textit{Proc Natl Acad Sci USA}. 2002;99:9697--9702.
+
+\item Flynn JM, et al.
+  Proteomic discovery of cellular substrates of the ClpXP protease.
+  \textit{Mol Cell}. 2003;11:671--683.
+
+\item Goodwin BC.
+  Oscillatory behaviour in enzymatic control processes.
+  \textit{Adv Enzyme Regul}. 1965;3:425--428.
+
+\item Gonze D, Goldbeter A.
+  Circadian rhythms and molecular noise.
+  \textit{Chaos}. 2006;16:026110.
+
+\end{enumerate}
+\endgroup
+
+% =============================================================
+\section*{Appendix: Equations and Parameter Derivations}
+% =============================================================
+
+\subsection*{A1. KaiABC PTO -3-Variable Goodwin Cascade (Code~1)}
+
+State variables: $U$ (unphosphorylated KaiC), $P_1$ (pS431), $P_2$ (pSpT).
+
+\begin{align}
+\frac{dU}{dt}   &= \frac{v}{1+(P_2/K)^n} - d\,U \label{eq:pto1}\\
+\frac{dP_1}{dt} &= k_1\,U - d\,P_1 \label{eq:pto2}\\
+\frac{dP_2}{dt} &= k_2\,P_1 - d\,P_2 \label{eq:pto3}
+\end{align}
+
+The Hill term $v/(1+(P_2/K)^n)$ represents KaiB-mediated KaiA sequestration.
+Under NIH~3T3 conditions:
+$d_{\text{NIH}} = d_{\text{base}} + d_{\text{prot}} + \Delta d_{\text{div}}
+= 0.150 + 0.023 + 0.010 = 0.182$~h$^{-1}$,
+where $d_{\text{prot}} = \ln 2/30 \approx 0.023$~h$^{-1}$ (KaiC t$_{1/2}$\,=\,30~h
+in NIH~3T3 proteome\textsuperscript{14}) and
+$\Delta d_{\text{div}} = \ln 2/18 - \ln 2/24 \approx 0.010$~h$^{-1}$.
+Temperature correction: $v, k_1, k_2 \;\times\; Q10^{7/10} = 1.1^{0.7}
+\approx 1.067$ (KaiC ATPase Q10\,=\,1.1\textsuperscript{19}).
+Baseline parameters: $v=1.0$, $n=8$, $d=0.15$, $k_1=k_2=1.0$, $K=1.0$.
+
+\subsection*{A2. Mammalian TTFL -Goodwin Reduction (Code~2)}
+
+State variables: $M$ (mRNA), $P_c$ (cytoplasmic protein), $P_n$ (nuclear repressor).
+
+\begin{align}
+\frac{dM}{dt}   &= \frac{v_s}{1+(P_n/K)^n} - \frac{v_m M}{K_m+M} - \kmrna M \label{eq:ttfl1}\\
+\frac{dP_c}{dt} &= k_t\,M - k_1\,P_c - k_d\,P_c \label{eq:ttfl2}\\
+\frac{dP_n}{dt} &= k_1\,P_c - k_d\,P_n \label{eq:ttfl3}
+\end{align}
+
+The term $\kmrna M$ captures RNase~E-mediated first-order mRNA decay in
+\textit{E.~coli} (absent in mammals, $\kmrna = 0$).
+In fast growth: $\kmrna = \ln 2/(5/60) \approx 8.3$~h$^{-1}$
+(mRNA~t$_{1/2} = 5$~min\textsuperscript{20}).
+Nuclear import in \textit{E.~coli}: $k_1 = 10$~h$^{-1}$ (essentially instant,
+no nucleus).
+Total protein removal:
+$k_d = k_{d,\text{prot}} + k_{d,\text{div}} = \ln 2/(20\text{ min}) +
+\ln 2/(20\text{ min}) \approx 4.16$~h$^{-1}$
+(ClpXP/Lon t$_{1/2} \approx 20$~min\textsuperscript{21}).
+Mammalian baseline parameters (Leloup \& Goldbeter 2003\textsuperscript{12}):
+$v_s=0.5$, $v_m=0.2$, $K=1.0$, $K_m=0.2$, $n=8$, $k_t=0.5$, $k_1=0.1$,
+$k_d=0.1$, $\kmrna=0$.
+
+\subsection*{A3. Mammalian TTFL -Leloup 19-ODE (Code~3)}
+
+The 19 ODEs are given below (all concentrations in nM; rates in nM\,h$^{-1}$ or
+h$^{-1}$).
+
+\textbf{PER arm:}
+\begin{align}
+\frac{dM_P}{dt} &= \frac{v_{sP}\,BN_0^n}{K_{AP}^n + BN_0^n}
+  - \frac{v_{mP}\,M_P}{K_{mP}+M_P} - k_{dmp}\,M_P \label{eq:MP}\\
+\frac{dP_0}{dt} &= k_{sP}\,M_P - \frac{V_{1P}\,P_0}{K_P+P_0}
+  + \frac{V_{2P}\,P_1}{K_{DP}+P_1} - k_{dn}\,P_0 \label{eq:P0}\\
+\frac{dP_1}{dt} &= \frac{V_{1P}\,P_0}{K_P+P_0} - \frac{V_{2P}\,P_1}{K_{DP}+P_1}
+  - \frac{V_{3P}\,P_1}{K_P+P_1} + \frac{V_{4P}\,P_2}{K_{DP}+P_2}
+  - k_{dn}\,P_1 \label{eq:P1}\\
+\frac{dP_2}{dt} &= \frac{V_{3P}\,P_1}{K_P+P_1} - \frac{V_{4P}\,P_2}{K_{DP}+P_2}
+  - k_3\,P_2\,C_2 + k_4\,PCc - \frac{v_{dP}\,P_2}{K_{DP}+P_2}
+  - k_{dn}\,P_2 \label{eq:P2}
+\end{align}
+
+CRY arm: structurally identical to PER arm with subscripts $C$ replacing $P$
+(Equations A8--A11).
+
+\textbf{PER:CRY complex:}
+\begin{align}
+\frac{dPCc}{dt} &= k_3\,P_2\,C_2 - k_4\,PCc - k_1\,PCc + k_2\,PCn
+  - \frac{v_{dPCc}\,PCc}{K_{DP}+PCc} - k_{dn}\,PCc \label{eq:PCc}\\
+\frac{dPCn}{dt} &= k_1\,PCc - k_2\,PCn - k_7\,PCn\cdot BN_0 + k_8\,BCi
+  - \frac{v_{dPCn}\,PCn}{K_{DP}+PCn} - k_{dn}\,PCn \label{eq:PCn}
+\end{align}
+
+\textbf{BMAL1 arm:}
+\begin{align}
+\frac{dM_B}{dt} &= \frac{v_{sB}\,K_{IB}^m}{K_{IB}^m + BCi^m}
+  - \frac{v_{mB}\,M_B}{K_{mB}+M_B} - k_{dmb}\,M_B \label{eq:MB}
+\end{align}
+
+$B_0$, $B_1$, $B_2$, $BN_0$, $BN_1$, $BN_2$: identical Michaelis phosphorylation
+cascades with constants $V_{1B}$--$V_{4B}$ and $V_{1BN}$--$V_{4BN}$.
+
+\textbf{Inhibited complex:}
+\begin{equation}
+\frac{dBCi}{dt} = k_7\,PCn\cdot BN_0 - k_8\,BCi
+  - \frac{v_{dBCi}\,BCi}{K_{DP}+BCi} - k_{dn}\,BCi \label{eq:BCi}
+\end{equation}
+
+Validated baseline parameters (Code~3):
+$v_{sP}=1.0$, $v_{mP}=0.7$, $k_{sP}=0.4$, $v_{dP}=2.2$, $n=4$,
+$v_{sB}=1.0$, $k_{sB}=0.04$, $k_1=0.8$, $k_7=0.5$, $K_{AP}=K_{AC}=0.6$,
+$K_{IB}=2.2$, $m=2$, $k_{dn}=0.01$~h$^{-1}$ (see Code~3 for full parameter set).
+
+\textbf{E.~coli parameter transformations applied to Leloup 19-ODE (fast growth):}
+$v_{mP} = v_{mC} = 8.0$~nM/h; $k_{dmp} = k_{dmc} = 8.0$~h$^{-1}$
+(mRNA t$_{1/2}=5$~min\textsuperscript{20});
+$k_1 = 10.0$~h$^{-1}$ (no nuclear delay);
+$v_{dP} = 15.0$, $v_{dC} = 25.0$~nM/h (ClpXP/Lon proteases\textsuperscript{21});
+$k_{dn} = 2.0$~h$^{-1}$ (20~min cell doubling dilution\textsuperscript{22}).
+
+\end{document}

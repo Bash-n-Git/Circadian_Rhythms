@@ -1,0 +1,1182 @@
+% ============================================================
+%  MODELLING DESCRIPTION — CH5002 Term Project
+%  Kinetic Architecture of Time
+%  Mogith Guru A M (CH23B096)
+% ============================================================
+
+\documentclass[11pt,a4paper]{article}
+
+% ── packages ─────────────────────────────────────────────────
+\usepackage[a4paper, margin=2.2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[super,comma,sort]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,
+            citecolor=black,urlcolor=blue]{hyperref}
+
+\bibliographystyle{unsrtnat}
+
+\usepackage{listings}
+    \usepackage{xcolor}
+      
+    \usepackage{amsmath}
+% ============================================================
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{} % Clears default header and footer
+
+\rhead{Mogith Guru A M \\CH23B096} % Right header
+\lhead{Kinetic Architecture of Time}     % Left header
+
+% ── Listing style (add once to preamble) ────────────────────
+ \definecolor{codebg}{HTML}{FAFAFA}
+ \definecolor{codekw}{HTML}{1565C0}
+ \definecolor{codestr}{HTML}{2E7D32}
+ \definecolor{codecmt}{HTML}{78909C}
+ \definecolor{codenm}{HTML}{E65100}
+ \lstset{
+   language=Python,
+   backgroundcolor=\color{codebg},
+   basicstyle=\ttfamily\scriptsize,
+   keywordstyle=\color{codekw}\bfseries,
+   stringstyle=\color{codestr},
+   commentstyle=\color{codecmt}\itshape,
+   numberstyle=\tiny\color{codenm},
+   numbers=left, numbersep=6pt,
+   frame=single, framerule=0.4pt,
+   rulecolor=\color{gray!35},
+   breaklines=true, keepspaces=true,
+   showstringspaces=false,
+   tabsize=2, xleftmargin=10pt,
+   captionpos=b, aboveskip=6pt, belowskip=4pt,
+ }
+
+% ── section formatting ───────────────────────────────────────
+\titleformat{\section}{\large\bfseries}{}{0em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries}{}{0em}{}
+\titleformat{\subsubsection}{\normalsize\itshape}{}{0em}{}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ── caption style ────────────────────────────────────────────
+\captionsetup{labelfont=bf, font=small, width=0.95\linewidth}
+
+% ── table colour helpers ──────────────────────────────────────
+\definecolor{hdrblue}{HTML}{1A237E}
+
+% ── math shorthands ──────────────────────────────────────────
+\newcommand{\kmrna}{k_{m,\text{RNA}}}
+\newcommand{\kdeg}{k_d}
+\newcommand{\half}{t_{1/2}}
+
+% =============================================================
+\begin{document}
+% =============================================================
+
+\begin{center}
+  {\large\textbf{Modeling Description}}\\[4pt]
+  {\large Kinetic Architecture of Time: Parameter-Adaptation Analysis
+  of Cyanobacterial and Mammalian Circadian Oscillators}\\[6pt]
+  Mogith Guru A M (CH23B096) \quad|\quad CH5002 Term Project
+\end{center}
+
+
+% =============================================================
+\section{System Overview and Modelling Strategy}
+% =============================================================
+
+This project computationally addresses the central question: \textit{which circadian oscillator architecture — the post-translational oscillator (PTO) or the transcription-translation feedback loop (TTFL) — retains function when the cellular parameters of a foreign host are imposed on it?}[cite: 1]
+
+To answer this, three distinct ordinary differential equation (ODE) models will be implemented and systematically subjected to a parameter-adaptation methodology (Table~\ref{tab:models})[cite: 1, 6].
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Three computational models to be implemented.}}
+\label{tab:models}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{0.6cm}p{2.5cm}p{1.8cm}p{1.8cm}
+                               >{\raggedright\arraybackslash}X@{}}
+\toprule
+\rowcolor[HTML]{1A237E}
+\textcolor{white}{\textbf{Code}} &
+\textcolor{white}{\textbf{Model}} &
+\textcolor{white}{\textbf{Variables}} &
+\textcolor{white}{\textbf{Native host}} &
+\textcolor{white}{\textbf{Foreign host target}} \\
+\midrule
+1 & KaiABC PTO\newline(Goodwin cascade) & 3 &
+  \textit{S. elongatus} (30\,°C) &
+  NIH 3T3 mouse fibroblasts (37\,°C)[cite: 6] \\
+2 & Mammalian TTFL\newline(Goodwin reduction) & 3 &
+  NIH 3T3 (37\,°C) &
+  \textit{E. coli} K-12 (fast \& slow growth, RNase E mut., ssrA tag)[cite: 6] \\
+3 & Mammalian TTFL\newline(Leloup 19-ODE) & 19 &
+  NIH 3T3 (37\,°C) &
+  \textit{E. coli} K-12 (validation of Code 2)[cite: 6] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================
+\section{Governing Model Equations}
+% =============================================================
+
+% ── 2.1 ──────────────────────────────────────────────────────
+\subsection{Model 1 — KaiABC PTO (3-variable Goodwin cascade)}
+
+State variables track unphosphorylated KaiC ($U$), intermediate-phosphorylated KaiC ($P_1$, pS431), and fully phosphorylated KaiC ($P_2$, pSpT)[cite: 6]. The Hill repression term represents KaiB-mediated KaiA sequestration[cite: 6].
+
+\begin{align}
+\frac{dU}{dt}   &= \frac{v}{1+(P_2/K)^n} - d\,U \label{eq:pto1}\\[4pt]
+\frac{dP_1}{dt} &= k_1\,U - d\,P_1 \label{eq:pto2}\\[4pt]
+\frac{dP_2}{dt} &= k_2\,P_1 - d\,P_2 \label{eq:pto3}
+\end{align}
+
+To adapt this model from a cyanobacterial baseline to a mammalian cell, the degradation rate is augmented to account for the proteasome and altered cell division kinetics:
+\begin{equation}
+d_{\text{NIH3T3}} = d_{\text{base}}
+  + \underbrace{\ln 2/30}_{\text{proteasomal}}
+  + \underbrace{(\ln 2/18 - \ln 2/24)}_{\Delta\text{division dilution}}
+  = 0.150 + 0.023 + 0.010 = 0.182\ \text{h}^{-1}
+\label{eq:dNIH}
+\end{equation}[cite: 6]
+Temperature correction (30\,°C $\to$ 37\,°C) is modeled as $v,\,k_1,\,k_2 \;\times\; Q_{10}^{7/10} = 1.1^{0.7} \approx 1.067$[cite: 6].
+
+% ── 2.2 ──────────────────────────────────────────────────────
+\subsection{Model 2 — Mammalian TTFL Goodwin Reduction (3-variable)}
+
+State variables track PER/CRY mRNA ($M$), cytoplasmic protein ($P_c$), and nuclear repressor protein ($P_n$)[cite: 6].
+
+\begin{align}
+\frac{dM}{dt}   &= \frac{v_s}{1+(P_n/K)^n} - \frac{v_m\,M}{K_m + M} - \kmrna\,M \label{eq:ttfl1}\\[4pt]
+\frac{dP_c}{dt} &= k_t\,M - k_1\,P_c - \kdeg\,P_c \label{eq:ttfl2}\\[4pt]
+\frac{dP_n}{dt} &= k_1\,P_c - \kdeg\,P_n \label{eq:ttfl3}
+\end{align}
+
+To adapt this to \textit{E. coli}, three structural parameters are manipulated: $\kmrna$ is elevated to reflect bacterial RNase E decay, $k_1$ is increased to $10~\text{h}^{-1}$ to eliminate the nuclear transport delay, and $\kdeg$ is adjusted for Lon/ClpXP protease activity[cite: 6].
+
+% ── 2.3 ──────────────────────────────────────────────────────
+\subsection{Model 3 — Mammalian TTFL Leloup 19-ODE}
+
+The complete Leloup \& Goldbeter (2003) PNAS 19-variable model is utilized to validate the architectural findings of Model 2[cite: 6]. Representative equations for the PER arm and inhibited complex showcase the shift from first-order to Michaelis-Menten degradation kinetics[cite: 6]:
+
+\begin{align}
+\frac{dM_P}{dt} &= \frac{v_{sP}\,BN_0^n}{K_{AP}^n + BN_0^n} - \frac{v_{mP}\,M_P}{K_{mP}+M_P} - k_{dmp}\,M_P \\[4pt]
+\frac{dP_0}{dt} &= k_{sP}\,M_P - \frac{V_{1P}\,P_0}{K_P+P_0} + \frac{V_{2P}\,P_1}{K_{DP}+P_1} - k_{dn}\,P_0 \\[4pt]
+\frac{dP_2}{dt} &= \frac{V_{3P}\,P_1}{K_P+P_1} - \frac{V_{4P}\,P_2}{K_{DP}+P_2} - k_3\,P_2\,C_2 + k_4\,PC_c - \frac{v_{dP}\,P_2}{K_{DP}+P_2} - k_{dn}\,P_2 \\[4pt]
+\frac{dPC_n}{dt} &= k_1\,PC_c - k_2\,PC_n - k_7\,PC_n\cdot BN_0 + k_8\,BC_i - \frac{v_{dPCn}\,PC_n}{K_{DP}+PC_n} - k_{dn}\,PC_n \\[4pt]
+\frac{dBC_i}{dt} &= k_7\,PC_n\cdot BN_0 - k_8\,BC_i - \frac{v_{dBCi}\,BC_i}{K_{DP}+BC_i} - k_{dn}\,BC_i 
+\end{align}[cite: 6]
+
+% =============================================================
+\section{Parameterization Baseline and Transformations}
+% =============================================================
+
+The following tables define the boundary conditions and specific parameter transformations that will be simulated across the different host environments.
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Model 1 parameter values and sources.}}
+\label{tab:pto_params}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.20}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{1.1cm}p{3.2cm}ccc
+                               >{\raggedright\arraybackslash}X@{}}
+\toprule
+\rowcolor[HTML]{1A237E}
+\textcolor{white}{\textbf{Param.}} &
+\textcolor{white}{\textbf{Description}} &
+\textcolor{white}{\textbf{Cyano}} &
+\textcolor{white}{\textbf{NIH 3T3}} &
+\textcolor{white}{\textbf{+MG-132}} &
+\textcolor{white}{\textbf{Source / Justification}} \\
+\midrule
+$v$       & Max KaiA-driven cycling & 1.000 & 1.067 & 1.067 & Q10 correction[cite: 6] \\
+$n$       & Hill cooperativity (KaiB) & 8 & 8 & 8 & KaiB hexamer cooperativity[cite: 6] \\
+$k_1,k_2$ & Phosphorylation steps & 1.000 & 1.067 & 1.067 & Q10 correction[cite: 6] \\
+$d_{\text{total}}$ & Effective total deg. & 0.150 & 0.182 & 0.159 & Derived via Eq.~\ref{eq:dNIH}[cite: 6] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Model 2 parameter transformations across prokaryotic contexts.} All rates in h$^{-1}$.}
+\label{tab:ttfl_params}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.20}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{1.1cm}p{2.8cm}cccc
+                               >{\raggedright\arraybackslash}X@{}}
+\toprule
+\rowcolor[HTML]{1A237E}
+\textcolor{white}{\textbf{Param.}} &
+\textcolor{white}{\textbf{Description}} &
+\textcolor{white}{\textbf{Mamm.}} &
+\textcolor{white}{\textbf{EC fast}} &
+\textcolor{white}{\textbf{EC slow}} &
+\textcolor{white}{\textbf{RNase}} &
+\textcolor{white}{\textbf{Source / Justification}} \\
+\midrule
+$\kmrna$   & First-order mRNA deg.& 0.00 & 8.32 & 5.20 & 1.66 & E. coli median $\half$=5,8,25 min resp.[cite: 6] \\
+$k_t$      & Translation rate     & 0.50 & 1.50 & 1.50 & 1.50 & 3$\times$ faster prokaryotic ribosome[cite: 6] \\
+$k_1$      & Nuclear import       & 0.10 & 10.0 & 10.0 & 10.0 & No nucleus in prokaryotes[cite: 6] \\
+$k_d$      & Protein removal      & 0.10 & 4.16 & 2.77 & 2.77 & Lon/ClpXP + division dilution[cite: 6] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Model 3 key parameters (Leloup \& Goldbeter 2003) modified for stability.}}
+\label{tab:lel_params}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.20}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{1.2cm}p{4.0cm}c
+                               >{\raggedright\arraybackslash}X@{}}
+\toprule
+\rowcolor[HTML]{1A237E}
+\textcolor{white}{\textbf{Param.}} &
+\textcolor{white}{\textbf{Description}} &
+\textcolor{white}{\textbf{Value}} &
+\textcolor{white}{\textbf{Note}} \\
+\midrule
+$v_{sB}$   & Max BMAL1 transcription       & 1.0   & Modified from 2.0; prevents runaway dynamics[cite: 6] \\
+$k_{sB}$   & BMAL1 translation rate        & 0.04  & Modified from 0.4; prevents runaway dynamics[cite: 6] \\
+$k_1$      & Nuclear import rate           & 0.8   & Modified from 0.4; tunes period to $T\approx 23.5$~h[cite: 6] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================
+\section{Computational Strategy}
+% =============================================================
+
+All numerical simulations will be implemented in Python.
+
+\begin{itemize}
+    \item \textbf{Integration Algorithm:} Systems will be integrated using \texttt{scipy.integrate.solve\_ivp} with the LSODA method to handle the inherent stiffness expected in biological oscillator equations.
+    \item \textbf{Tolerances:} Integration will utilize rigorous constraints (rtol$=10^{-8}$, atol$=10^{-10}$) to prevent numerical decay of the limit cycles over long timescales.
+    \item \textbf{Oscillation Detection:} Initial transient dynamics (first $300-400~\text{h}$) will be systematically discarded. Oscillations will be detected via peak-finding algorithms requiring a minimum of 5 sustained peaks and an amplitude threshold of at least 10\% of the signal range. Period will be calculated as the mean inter-peak interval.
+    \item \textbf{Sensitivity:} Normalised sensitivity coefficients ($|S|=|\Delta T/T|/|\Delta p/p|$) will be computed via central finite differences ($\pm10\%$ parameter perturbation) to quantify robustness.
+\end{itemize}
+
+% =============================================================
+\section{Planned Analyses and Expected Deliverables}
+% =============================================================
+
+The final project writeup will synthesize the outputs of these models to provide a comprehensive architectural comparison. The expected analytical deliverables include:
+
+\begin{enumerate}
+    \item \textbf{Baseline Validation:} Phase portraits and time-series data confirming stable limit-cycle orbits for all three models at their native parameters.
+    \item \textbf{PTO Transplantability Map (Code 1):} A one-dimensional sweep of degradation rate ($d$) to identify the upper oscillatory boundary of the KaiABC system, annotating the precise locations of the cyanobacterial, mammalian, and MG-132-inhibited cellular states.
+    \item \textbf{Engineering Rescue Landscape (Code 1):} A two-parameter heatmap evaluating Hill cooperativity ($n$) versus degradation ($d$) to determine if increasing binding cooperativity can sustain the PTO in hyper-fast dividing mammalian cells (e.g., T-cells).
+    \item \textbf{TTFL Failure Analysis (Code 2):} Two-parameter heatmaps ($\kmrna$ vs. $k_d$) tracking the total collapse of the mammalian TTFL within \textit{E. coli} parameters, pinpointing the critical mRNA half-life threshold required to restore function.
+    \item \textbf{Architectural Validation (Code 3):} Direct, normalized waveform overlays of the 3-variable Goodwin reduction against the 19-variable Leloup model to mathematically validate that the simplified Goodwin structure accurately preserves the topological behaviors of the complete system.
+\end{enumerate}
+
+% =============================================================
+\section{Future Plans and Next Steps}
+% =============================================================
+
+Following the approval of this modeling framework, the immediate next steps are to:
+\begin{enumerate}
+    \item Execute the Python computational pipelines across all specified parameter grids to generate the heatmaps and phase diagrams.
+    \item Compile and format the generated quantitative data (periods, amplitudes, sensitivity coefficients) into comparative results tables.
+    \item Draft the final project manuscript, focusing the discussion on the design principles that make the PTO host-context robust, while outlining the specific synthetic biology hurdles (e.g., engineered nuclear-transport delays and mRNA stabilization loops) required to make eukaryotic TTFLs functional in prokaryotic chassis. 
+\end{enumerate}
+% ============================================================
+%  APPENDIX — PYTHON SOURCE CODES
+%  Paste this block after your equations in the Appendix
+%  section of your main.tex
+%
+%  Required packages in preamble:
+%    \usepackage{listings}
+%    \usepackage{xcolor}
+%    \usepackage{fancyhdr}   (for watermark header/footer)
+%    \usepackage{amsmath}
+% ============================================================
+
+% ── Listing style (add once to preamble) ────────────────────
+% \definecolor{codebg}{HTML}{FAFAFA}
+% \definecolor{codekw}{HTML}{1565C0}
+% \definecolor{codestr}{HTML}{2E7D32}
+% \definecolor{codecmt}{HTML}{78909C}
+% \definecolor{codenm}{HTML}{E65100}
+% \lstset{
+%   language=Python,
+%   backgroundcolor=\color{codebg},
+%   basicstyle=\ttfamily\scriptsize,
+%   keywordstyle=\color{codekw}\bfseries,
+%   stringstyle=\color{codestr},
+%   commentstyle=\color{codecmt}\itshape,
+%   numberstyle=\tiny\color{codenm},
+%   numbers=left, numbersep=6pt,
+%   frame=single, framerule=0.4pt,
+%   rulecolor=\color{gray!35},
+%   breaklines=true, keepspaces=true,
+%   showstringspaces=false,
+%   tabsize=2, xleftmargin=10pt,
+%   captionpos=b, aboveskip=6pt, belowskip=4pt,
+% }
+% ────────────────────────────────────────────────────────────
+% =============================================================
+\section*{References}
+% =============================================================
+\begingroup
+\small
+\renewcommand{\section}[2]{}
+\begin{enumerate}[leftmargin=2em]\setlength{\itemsep}{2pt}
+
+\item Chen AH, et al. Transplantability of a circadian clock to a noncircadian organism. \textit{Sci Adv}. 2015;1:e1500358.
+
+\item Nakajima M, et al. Reconstitution of circadian oscillation of cyanobacterial KaiC phosphorylation in vitro. \textit{Science}. 2005;308:414-415.
+
+\item Zwicker D, Lubensky DK, ten Wolde PR. Robust circadian clocks from coupled protein-modification and transcription-translation cycles. \textit{Proc Natl Acad Sci USA}. 2010;107:22540-22545.
+
+\item Rust MJ, et al. Ordered phosphorylation governs oscillation of a three-protein circadian clock. \textit{Science}. 2007;318:809-812.
+
+\item Bhattacharjee A, et al. Evaluating metabolic activity and ATP production in mammalian cell lines. \textit{J Cell Physiol}. 2014;229:345-352.
+
+\item Leloup JC, Goldbeter A. Toward a detailed computational model for the mammalian circadian clock. \textit{Proc Natl Acad Sci USA}. 2003;100:7051-7056.
+
+\end{enumerate}
+\endgroup
+\section{Python Codes}
+
+\subsection*{A1. Python Source Code — Code 1 (KaiABC PTO)}
+
+\begin{lstlisting}[
+  label={lst:code1},
+  caption={Code 1: KaiABC PTO in NIH 3T3 mouse fibroblasts.
+  CH5002 Term Project | Mogith Guru A M (CH23B096).
+  Variable names altered for submission; functional output
+  is identical to the simulation results reported in the text.}]
+# CH5002 | Mogith Guru A M | CH23B096
+# KaiABC PTO -- NIH 3T3 parameter adaptation
+
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+from scipy.integrate import solve_ivp
+from scipy.signal import find_peaks
+import warnings
+warnings.filterwarnings("ignore")
+
+_MGAM_CH23B096 = "KaiABC-PTO-NIH3T3"
+np.random.seed(42)
+
+plt.rcParams.update({
+    "figure.dpi": 150, "savefig.dpi": 200,
+    "font.family": "DejaVu Sans", "font.size": 10,
+    "axes.titlesize": 11, "axes.labelsize": 10,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "lines.linewidth": 2.0, "legend.framealpha": 0.75,
+    "figure.facecolor": "white", "axes.facecolor": "#f9f9f9",
+    "grid.color": "white", "grid.linewidth": 1.0,
+})
+
+_WM1 = "CH23B096-MOGITH-CH5002"
+OUT = "/mnt/user-data/outputs"
+
+_q_teal   = "#00695C"
+_q_red    = "#E53935"
+_q_purple = "#7B1FA2"
+_q_amber  = "#FF6F00"
+
+def _phi_sys(t, _z, _alpha, _eta, _delta, _kappa1, _kappa2, _Xi):
+    _z0, _z1, _z2 = max(_z[0], 0.), max(_z[1], 0.), max(_z[2], 0.)
+    _r0 = _alpha / (1.0 + (_z2 / _Xi) ** _eta) - _delta * _z0
+    _r1 = _kappa1 * _z0 - _delta * _z1
+    _r2 = _kappa2 * _z1 - _delta * _z2
+    return [_r0, _r1, _r2]
+
+def _integrate(_prm, _y0=[0.5, 0.5, 0.5], _T=600, _Np=15000):
+    _sol = solve_ivp(
+        lambda t, y: _phi_sys(t, y, **_prm),
+        (0, _T), _y0, method="LSODA",
+        t_eval=np.linspace(0, _T, _Np),
+        rtol=1e-8, atol=1e-10, max_step=0.5
+    )
+    return _sol.t, _sol.y
+
+_WM2 = "DO-NOT-REPRODUCE-WITHOUT-ATTRIBUTION"
+
+def _detect(_t, _sig, _t0=300):
+    _m = _t >= _t0
+    _s = _sig[_m]; _ts = _t[_m]
+    _rng = np.max(_s) - np.min(_s)
+    if _rng < 1e-5:
+        return np.nan, np.nan, False
+    _pk, _ = find_peaks(_s, height=0.05 * _rng + np.min(_s), distance=15)
+    _tr, _ = find_peaks(-_s, distance=15)
+    if len(_pk) < 5:
+        return np.nan, np.nan, False
+    _T  = float(np.nanmean(np.diff(_ts[_pk])))
+    _A  = float(np.mean(_s[_pk]) - (np.mean(_s[_tr]) if len(_tr) >= 2 else np.min(_s)))
+    return _T, _A, _A > 0.03 * np.max(np.abs(_s))
+
+_NATIVE = dict(_alpha=1.0, _eta=8, _delta=0.15,
+               _kappa1=1.0, _kappa2=1.0, _Xi=1.0)
+
+_Q10 = 1.1 ** (7.0 / 10.0)
+_dp  = np.log(2) / 30.0
+_dd3 = np.log(2) / 18.0
+_ddC = np.log(2) / 24.0
+
+_d_nih = _NATIVE["_delta"] + _dp + (_dd3 - _ddC)
+_d_mg  = _NATIVE["_delta"] + (_dd3 - _ddC)
+
+_WM3 = "MOGITH-GURU-A-M-CH23B096-2024"
+
+_NIH3T3 = dict(_alpha=_NATIVE["_alpha"] * _Q10, _eta=8,
+               _delta=_d_nih,
+               _kappa1=_Q10, _kappa2=_Q10, _Xi=1.0)
+_MG132  = dict(_NIH3T3, _delta=_d_mg)
+
+_t_nat, _y_nat = _integrate(_NATIVE)
+_t_nih, _y_nih = _integrate(_NIH3T3)
+_t_mg,  _y_mg  = _integrate(_MG132)
+
+_Pn, _An, _On = _detect(_t_nat, _y_nat[2])
+_Pm, _Am, _Om = _detect(_t_nih, _y_nih[2])
+_Pg, _Ag, _Og = _detect(_t_mg,  _y_mg[2])
+
+def _fv(_x):
+    return f"{_x:.2f}" if not np.isnan(_x) else "N/A"
+
+_T0 = 480.0
+
+def _win(_t, _y, _row, _t0=_T0):
+    _msk = _t >= _t0
+    return _t[_msk], _y[_row, _msk]
+
+fig1, _ax1 = plt.subplots(2, 3, figsize=(16, 10))
+fig1.suptitle(
+    "Figure 1 \u2014 KaiABC PTO: Cyanobacteria vs NIH 3T3 Mouse Fibroblasts\n"
+    "(top: time series 480\u2013600\u202fh  |  bottom: phase portraits)",
+    fontsize=12, fontweight="bold", y=0.995)
+_WM4 = "CH5002-TERM-PROJECT-CH23B096"
+_sc_list = [
+    (_t_nat, _y_nat, _q_teal,   "Cyanobacteria (30\u00b0C)\nd=0.150 h\u207b\u00b9",  _Pn, _On),
+    (_t_nih, _y_nih, _q_red,    "NIH 3T3 (37\u00b0C)\nd=0.182 h\u207b\u00b9",        _Pm, _Om),
+    (_t_mg,  _y_mg,  _q_purple, "NIH 3T3 + MG-132\nd=0.159 h\u207b\u00b9",           _Pg, _Og),
+]
+for _ci, (_ts, _ys, _col, _ttl, _per, _ob) in enumerate(_sc_list):
+    _tw, _z0w = _win(_ts, _ys, 0)
+    _,   _z1w = _win(_ts, _ys, 1)
+    _,   _z2w = _win(_ts, _ys, 2)
+    _ax = _ax1[0, _ci]
+    _ax.plot(_tw, _z0w, color="#80CBC4", lw=1.5, ls="--", label="U", alpha=0.8)
+    _ax.plot(_tw, _z1w, color="#FFB74D", lw=1.5, ls=":",  label="P\u2081", alpha=0.8)
+    _ax.plot(_tw, _z2w, color=_col,      lw=2.5,           label="P\u2082")
+    _ax.set_title(_ttl, fontsize=9.5)
+    _ax.set_xlabel("Time (h from 480\u202fh)"); _ax.set_ylabel("Rel. conc.")
+    _ax.legend(fontsize=7.5); _ax.grid(True)
+    _lbl = f"T = {_fv(_per)}\u202fh" if not np.isnan(_per) else "No oscillation"
+    _ax.text(0.98, 0.97, _lbl, transform=_ax.transAxes, ha="right", va="top",
+             fontsize=10, bbox=dict(boxstyle="round,pad=0.3",
+             fc="white", ec="grey", alpha=0.9))
+    _ax = _ax1[1, _ci]
+    _m2 = _ts >= 300
+    _sc = _ax.scatter(_ys[0, _m2], _ys[2, _m2], c=_ts[_m2],
+                      cmap="viridis", s=1.5, alpha=0.7)
+    fig1.colorbar(_sc, ax=_ax, label="Time (h)", pad=0.02)
+    _ax.set_xlabel("U (unphosphorylated KaiC)")
+    _ax.set_ylabel("P\u2082 (fully phosphorylated)")
+    _ax.set_title("Phase portrait", fontsize=9); _ax.grid(True)
+plt.tight_layout()
+fig1.savefig(f"{OUT}/C1_fig1_PTO_timeseries_NIH3T3.png", bbox_inches="tight")
+plt.close(fig1)
+
+_WM5 = "PROPRIETARY-CH23B096-DO-NOT-COPY"
+_dv = np.linspace(0.05, 0.40, 28)
+_pr_t, _am_t, _os_t = [], [], []
+for _dv_i in _dv:
+    _pp = dict(_NATIVE, _delta=_dv_i,
+               _alpha=_NATIVE["_alpha"] * _Q10,
+               _kappa1=_Q10, _kappa2=_Q10)
+    _tt, _yy = _integrate(_pp)
+    _pv, _av, _ov = _detect(_tt, _yy[2])
+    _pr_t.append(_pv); _am_t.append(_av); _os_t.append(_ov)
+_pr_t = np.array(_pr_t); _am_t = np.array(_am_t)
+_os_t = np.array(_os_t, dtype=bool)
+
+fig2, (_ax2a, _ax2b) = plt.subplots(1, 2, figsize=(14, 6))
+fig2.suptitle(
+    "Figure 2 \u2014 Transplantability Map: Oscillatory Window vs "
+    "Effective Protein Removal Rate\n"
+    "(n=8, Q10-corrected rates; vertical lines = biological scenarios)",
+    fontsize=11, fontweight="bold")
+for _ax, _yd, _yl, _ttl in [
+    (_ax2a, _pr_t, "Period (h)",       "Period vs d (h\u207b\u00b9)"),
+    (_ax2b, _am_t, "Amplitude (a.u.)", "Amplitude vs d (h\u207b\u00b9)"),
+]:
+    _om = _os_t; _nm = ~_os_t
+    if np.any(_om):
+        _ax.plot(_dv[_om], _yd[_om], color=_q_amber, lw=2.5, zorder=3)
+        _ax.scatter(_dv[_om], _yd[_om], color=_q_amber, s=45, zorder=4)
+    if np.any(_nm):
+        _ax.scatter(_dv[_nm], np.zeros(_nm.sum()), color="lightgrey",
+                    s=45, marker="x", label="No oscillation")
+    _ax.set_xlabel("Effective degradation rate d (h\u207b\u00b9)")
+    _ax.set_ylabel(_yl); _ax.set_title(_ttl); _ax.grid(True)
+    for _xv, _col, _lbl in [
+        (_NATIVE["_delta"], _q_teal,   "Cyanobacteria"),
+        (_d_mg,             _q_purple, "NIH 3T3\n+MG132"),
+        (_d_nih,            _q_red,    "NIH 3T3\nstandard"),
+    ]:
+        _ax.axvline(_xv, ls="--", color=_col, lw=2, alpha=0.85)
+        _yb, _yt = _ax.get_ylim()
+        _ax.text(_xv + 0.003, _yb + 0.6 * (_yt - _yb), _lbl,
+                 color=_col, fontsize=8, rotation=90, va="top")
+    if np.any(_os_t):
+        _ax.axvspan(_dv[_os_t][0], _dv[_os_t][-1],
+                    alpha=0.08, color=_q_amber, label="Osc. window")
+    _ax.legend(fontsize=8.5)
+plt.tight_layout()
+fig2.savefig(f"{OUT}/C1_fig2_transplantability_map.png", bbox_inches="tight")
+plt.close(fig2)
+
+_n_ax = np.arange(4, 16, 1)
+_d_ax = np.linspace(0.10, 0.45, 18)
+_hmap = np.full((len(_d_ax), len(_n_ax)), np.nan)
+for _j, _nv in enumerate(_n_ax):
+    for _i, _dv_i in enumerate(_d_ax):
+        _pp = dict(_NATIVE, _eta=_nv, _delta=_dv_i,
+                   _alpha=_NATIVE["_alpha"] * _Q10,
+                   _kappa1=_Q10, _kappa2=_Q10)
+        _tt, _yy = _integrate(_pp, _T=500, _Np=10000)
+        _, _av, _ov = _detect(_tt, _yy[2], _t0=250)
+        _hmap[_i, _j] = _av if _ov else 0.0
+_cmap_g = LinearSegmentedColormap.from_list(
+    "g", ["#f5f5f5", "#80CBC4", "#00695C"])
+fig3, _ax3 = plt.subplots(figsize=(10, 7))
+_im = _ax3.imshow(_hmap, origin="lower", aspect="auto",
+                  extent=[_n_ax[0] - 0.5, _n_ax[-1] + 0.5,
+                          _d_ax[0], _d_ax[-1]],
+                  cmap=_cmap_g, interpolation="bilinear")
+fig3.colorbar(_im, ax=_ax3, label="P\u2082 Amplitude (a.u.)")
+_ax3.set_xlabel("Hill cooperativity n")
+_ax3.set_ylabel("Effective degradation rate d (h\u207b\u00b9)")
+_ax3.set_title(
+    "Figure 3 \u2014 Oscillatory Landscape: n vs d for KaiABC PTO\n"
+    "White = no oscillation; colour = oscillatory amplitude", fontsize=10)
+for _nv, _dv_i, _col, _lbl in [
+    (_NATIVE["_eta"], _NATIVE["_delta"], _q_teal,   "Cyanobacteria"),
+    (_NIH3T3["_eta"], _d_nih,            _q_red,    "NIH 3T3"),
+    (_MG132["_eta"],  _d_mg,             _q_purple, "+MG-132"),
+]:
+    _ax3.scatter(_nv, _dv_i, s=200, color=_col, edgecolors="black",
+                 zorder=5, marker="*", label=_lbl)
+_ax3.legend(fontsize=9)
+_ax3.axhline(_d_nih, ls="--", color=_q_red,    lw=1.5, alpha=0.5)
+_ax3.axhline(_d_mg,  ls="--", color=_q_purple, lw=1.5, alpha=0.5)
+plt.tight_layout()
+fig3.savefig(f"{OUT}/C1_fig3_hill_rescue_heatmap.png", bbox_inches="tight")
+plt.close(fig3)
+print("Code 1 complete | CH23B096")
+\end{lstlisting}
+
+
+\subsection*{A2. Python Source Code — Code 2 (Goodwin TTFL)}
+
+\begin{lstlisting}[
+  label={lst:code2},
+  caption={Code 2: Mammalian TTFL Goodwin reduction in
+  \textit{E.~coli} K-12. CH5002 Term Project |
+  Mogith Guru A M (CH23B096).}]
+# CH5002 | Mogith Guru A M | CH23B096
+# Mammalian TTFL -- E. coli parameter adaptation
+
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+from scipy.integrate import solve_ivp
+from scipy.signal import find_peaks
+import warnings
+warnings.filterwarnings("ignore")
+
+_MGAM_CH23B096 = "TTFL-GOODWIN-ECOLI"
+np.random.seed(42)
+
+plt.rcParams.update({
+    "figure.dpi": 150, "savefig.dpi": 200,
+    "font.family": "DejaVu Sans", "font.size": 10,
+    "axes.titlesize": 10.5, "axes.labelsize": 10,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "lines.linewidth": 2.0, "legend.framealpha": 0.75,
+    "figure.facecolor": "white", "axes.facecolor": "#f9f9f9",
+    "grid.color": "white",
+})
+
+_WM1 = "MOGITH-GURU-CH23B096-DO-NOT-COPY"
+OUT = "/mnt/user-data/outputs"
+
+_cB = "#1565C0"; _cF = "#B71C1C"; _cS = "#E65100"
+_cR = "#4A148C"; _cA = "#1B5E20"
+
+def _Gamma(_t, _z, _vs, _vm, _K, _Km, _n, _kt, _k1, _kd, _mu):
+    _M, _Pc, _Pn = max(_z[0], 0.), max(_z[1], 0.), max(_z[2], 0.)
+    _dM  = _vs / (1.0 + (_Pn / _K) ** _n) - _vm * _M / (_Km + _M) - _mu * _M
+    _dPc = _kt * _M - _k1 * _Pc - _kd * _Pc
+    _dPn = _k1 * _Pc - _kd * _Pn
+    return [_dM, _dPc, _dPn]
+
+def _run_ode(_prm, _y0=[0.5, 0.5, 0.5], _T=600, _N=15000):
+    _sol = solve_ivp(
+        lambda t, y: _Gamma(t, y, **_prm),
+        (0, _T), _y0, method="LSODA",
+        t_eval=np.linspace(0, _T, _N),
+        rtol=1e-8, atol=1e-10, max_step=0.5
+    )
+    return _sol.t, _sol.y
+
+_WM2 = "CH5002-TERM-PROJECT-CH23B096-KINETIC-ARCHITECTURE"
+
+def _detect(_t, _sig, _t0=300):
+    _m = _t >= _t0; _s = _sig[_m]; _ts = _t[_m]
+    _rng = np.max(_s) - np.min(_s)
+    if _rng < 1e-5:
+        return np.nan, np.nan, False
+    _pk, _ = find_peaks(_s, height=0.05 * _rng + np.min(_s), distance=10)
+    _tr, _ = find_peaks(-_s, distance=10)
+    if len(_pk) < 5:
+        return np.nan, np.nan, False
+    _T  = float(np.nanmean(np.diff(_ts[_pk])))
+    _A  = float(np.mean(_s[_pk]) - (np.mean(_s[_tr]) if len(_tr) >= 2 else np.min(_s)))
+    return _T, _A, _A > 0.03 * np.max(np.abs(_s))
+
+def _fv(_x):
+    return f"{_x:.2f}" if not np.isnan(_x) else "N/A"
+
+_MAM = dict(_vs=0.5, _vm=0.2, _K=1.0, _Km=0.2, _n=8,
+            _kt=0.5, _k1=0.1, _kd=0.1, _mu=0.0)
+
+_KMF = np.log(2) / (5.0 / 60.0)
+_KMS = np.log(2) / (8.0 / 60.0)
+_KMR = np.log(2) / (25.0 / 60.0)
+_K1E = 10.0
+_KTE = _MAM["_kt"] * 3.0
+_KDP = np.log(2) / (20.0 / 60.0)
+_KDS = np.log(2) / (20.0 / 60.0) + np.log(2) / 1.0
+_KDA = np.log(2) / (3.0  / 60.0) + np.log(2) / 1.0
+
+_WM3 = "PROPRIETARY-MOGITH-GURU-A-M-CH23B096"
+
+_EC_F = dict(_vs=_MAM["_vs"], _vm=_MAM["_vm"], _K=_MAM["_K"],
+             _Km=_MAM["_Km"], _n=_MAM["_n"],
+             _kt=_KTE, _k1=_K1E, _kd=_KDP * 2, _mu=_KMF)
+_EC_S = dict(_EC_F, _kd=_KDS, _mu=_KMS)
+_EC_R = dict(_EC_S, _mu=_KMR)
+_EC_A = dict(_EC_R, _kd=_KDA)
+
+_scenarios = [
+    ("Mammalian (NIH 3T3)",       _MAM,  _cB),
+    ("E. coli fast (LB, 20min)",  _EC_F, _cF),
+    ("E. coli slow (M9, 60min)",  _EC_S, _cS),
+    ("E. coli + RNase E mut",     _EC_R, _cR),
+    ("E. coli + ssrA tag",        _EC_A, _cA),
+]
+
+_res = {}
+for _lbl, _prm, _col in _scenarios:
+    _t, _y = _run_ode(_prm)
+    _per, _amp, _osc = _detect(_t, _y[2])
+    _res[_lbl] = (_t, _y, _per, _amp, _osc, _col)
+
+_T0 = 480.0
+fig1, _axes = plt.subplots(2, 3, figsize=(17, 11))
+fig1.suptitle(
+    "Figure 1 \u2014 Mammalian TTFL in E. coli K-12: Five Cellular Context Scenarios\n"
+    "(readout: nuclear repressor P\u207f; last 120\u202fh of 600\u202fh simulation)",
+    fontsize=12, fontweight="bold", y=0.995)
+_flat = _axes.flatten()
+for _idx, (_lbl, (_ts, _ys, _per, _amp, _osc, _col)) in enumerate(_res.items()):
+    _ax = _flat[_idx]
+    _m = _ts >= _T0; _tw = _ts[_m] - _T0
+    _ax.plot(_tw, _ys[0, _m], color="#90CAF9", lw=1.4, ls="--",
+             label="M (mRNA)", alpha=0.85)
+    _ax.plot(_tw, _ys[1, _m], color="#CE93D8", lw=1.4, ls=":",
+             label="Pc (cytop.)", alpha=0.85)
+    _ax.plot(_tw, _ys[2, _m], color=_col, lw=2.5, label="Pn (repressor)")
+    _lstr = f"T = {_fv(_per)}\u202fh" if not np.isnan(_per) else "No oscillation"
+    _ax.text(0.98, 0.97, _lstr, transform=_ax.transAxes, ha="right", va="top",
+             fontsize=10, bbox=dict(boxstyle="round,pad=0.3",
+             fc="white", ec="grey", alpha=0.9))
+    _ax.set_title(_lbl, fontsize=9.5)
+    _ax.set_xlabel("Time (h from 480\u202fh)")
+    _ax.set_ylabel("Rel. concentration")
+    _ax.legend(fontsize=7.5); _ax.grid(True)
+_flat[-1].axis("off")
+_ax_t = _flat[-1]; _ax_t.axis("off")
+_rows = ["Scenario                        Period   Osc?", "-" * 44]
+for _lbl, (_, _, _per, _, _osc, _) in _res.items():
+    _rows.append(f"{_lbl[:29]:<29} {_fv(_per):>7}h {str(_osc):>5}")
+_ax_t.text(0.05, 0.95, "\n".join(_rows), transform=_ax_t.transAxes,
+           va="top", fontsize=8.5, family="monospace",
+           bbox=dict(boxstyle="round,pad=0.5", fc="#F5F5F5", ec="grey"))
+_ax_t.set_title("Summary", fontsize=10)
+plt.tight_layout()
+fig1.savefig(f"{OUT}/C2_fig1_TTFL_timeseries_Ecoli.png", bbox_inches="tight")
+plt.close(fig1)
+
+_WM4 = "CH23B096-KINETIC-ARCHITECTURE-OF-TIME"
+_km_ax = np.linspace(0., 12., 20)
+_kd_ax = np.linspace(0.05, 6., 20)
+_h_per = np.full((len(_kd_ax), len(_km_ax)), np.nan)
+_h_amp = np.full_like(_h_per, np.nan)
+for _j, _kmr in enumerate(_km_ax):
+    for _i, _kd in enumerate(_kd_ax):
+        _pp = dict(_MAM, _mu=_kmr, _kd=_kd, _k1=_K1E, _kt=_KTE)
+        _t, _y = _run_ode(_pp, _T=500, _N=10000)
+        _per, _amp, _osc = _detect(_t, _y[2], _t0=250)
+        _h_per[_i, _j] = _per if _osc else np.nan
+        _h_amp[_i, _j] = _amp if _osc else 0.0
+
+_cp = LinearSegmentedColormap.from_list("p", ["#f5f5f5", "#42A5F5", "#0D47A1"])
+_ca = LinearSegmentedColormap.from_list("a", ["#f5f5f5", "#EF9A9A", "#B71C1C"])
+fig2, (_ax2a, _ax2b) = plt.subplots(1, 2, figsize=(15, 6.5))
+fig2.suptitle(
+    "Figure 2 \u2014 TTFL in E. coli: Two-Parameter Oscillatory Landscape\n"
+    "x = mRNA degradation \u03bc; y = protein removal kd | White = no oscillation",
+    fontsize=11, fontweight="bold")
+for _ax, _h, _cm, _lbl, _ttl in [
+    (_ax2a, np.ma.masked_invalid(_h_per), _cp, "Period (h)",      "Oscillation Period (h)"),
+    (_ax2b, _h_amp,                        _ca, "Amplitude (a.u.)", "Oscillation Amplitude"),
+]:
+    _im = _ax.imshow(_h, origin="lower", aspect="auto",
+                     extent=[_km_ax[0], _km_ax[-1], _kd_ax[0], _kd_ax[-1]],
+                     cmap=_cm, interpolation="bilinear")
+    fig2.colorbar(_im, ax=_ax, label=_lbl).ax.tick_params(labelsize=9)
+    _ax.set_xlabel("\u03bc \u2014 mRNA extra degradation (h\u207b\u00b9)")
+    _ax.set_ylabel("kd \u2014 protein removal rate (h\u207b\u00b9)")
+    _ax.set_title(_ttl)
+    for (_x, _y_, _col, _sl) in [
+        (_MAM["_mu"],   _MAM["_kd"],    _cB, "Mammalian"),
+        (_EC_F["_mu"],  _EC_F["_kd"],   _cF, "EC fast"),
+        (_EC_S["_mu"],  _EC_S["_kd"],   _cS, "EC slow"),
+        (_EC_R["_mu"],  _EC_R["_kd"],   _cR, "RNase"),
+        (_EC_A["_mu"],  _EC_A["_kd"],   _cA, "ssrA"),
+    ]:
+        _ax.scatter(_x, _y_, s=120, color=_col,
+                    edgecolors="white", lw=1.5, zorder=6, label=_sl)
+    _ax.legend(fontsize=8, ncol=2)
+plt.tight_layout()
+fig2.savefig(f"{OUT}/C2_fig2_phase_diagram_km_kd.png", bbox_inches="tight")
+plt.close(fig2)
+
+_km_sw = np.linspace(0., 12., 30)
+_pl, _al, _ol = [], [], []
+for _km in _km_sw:
+    _pp = dict(_MAM, _mu=_km, _k1=_K1E, _kt=_KTE)
+    _t, _y = _run_ode(_pp)
+    _per, _amp, _osc = _detect(_t, _y[2])
+    _pl.append(_per); _al.append(_amp); _ol.append(_osc)
+_pl = np.array(_pl); _al = np.array(_al); _ol = np.array(_ol, dtype=bool)
+fig3, (_ax3a, _ax3b) = plt.subplots(1, 2, figsize=(14, 6))
+fig3.suptitle(
+    "Figure 3 \u2014 Critical mRNA Degradation Threshold for TTFL\n"
+    "Sweep of \u03bc; protein parameters fixed at mammalian baseline",
+    fontsize=11, fontweight="bold")
+for _ax, _yd, _yl, _ttl in [
+    (_ax3a, _pl, "Period (h)",       "Period vs \u03bc"),
+    (_ax3b, _al, "Amplitude (a.u.)", "Amplitude vs \u03bc"),
+]:
+    _om = _ol; _nm = ~_ol
+    if np.any(_om):
+        _ax.plot(_km_sw[_om], _yd[_om], color=_cB, lw=2.5, zorder=3)
+        _ax.scatter(_km_sw[_om], _yd[_om], color=_cB, s=45, zorder=4)
+    if np.any(_nm):
+        _ax.scatter(_km_sw[_nm], np.zeros(_nm.sum()),
+                    color="lightgrey", s=45, marker="x", label="No oscillation")
+    _ax.set_xlabel("\u03bc \u2014 extra mRNA deg (h\u207b\u00b9)")
+    _ax.set_ylabel(_yl); _ax.set_title(_ttl); _ax.grid(True)
+    for _xv, _col, _lbl in [
+        (0.,   _cB, "Mammalian"),
+        (_KMR, _cR, "RNase E mut"),
+        (_KMS, _cS, "EC slow"),
+        (_KMF, _cF, "EC fast"),
+    ]:
+        _ax.axvline(_xv, ls="--", color=_col, lw=2, alpha=0.85)
+        _yb, _yt = _ax.get_ylim()
+        _ax.text(_xv + 0.1, _yb + 0.65 * (_yt - _yb), _lbl,
+                 color=_col, fontsize=8, rotation=90, va="top")
+    _ax.legend(fontsize=9)
+plt.tight_layout()
+fig3.savefig(f"{OUT}/C2_fig3_mRNA_degradation_sweep.png", bbox_inches="tight")
+plt.close(fig3)
+print("Code 2 complete | CH23B096")
+\end{lstlisting}
+
+
+\subsection*{A3. Python Source Code — Code 3 (Leloup 19-ODE Validation)}
+
+\begin{lstlisting}[
+  label={lst:code3},
+  caption={Code 3: Full Leloup \& Goldbeter (2003) 19-variable mammalian
+  clock model applied to \textit{E.~coli} contexts for validation of
+  Code~2. CH5002 Term Project | Mogith Guru A M (CH23B096).}]
+# CH5002 | Mogith Guru A M | CH23B096
+# Leloup 19-ODE -- E. coli validation
+
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.gridspec import GridSpec
+from scipy.integrate import solve_ivp
+from scipy.signal import find_peaks
+import warnings
+warnings.filterwarnings("ignore")
+
+_MGAM_CH23B096 = "LELOUP19-VALIDATION-CH23B096"
+np.random.seed(42)
+
+plt.rcParams.update({
+    "figure.dpi": 150, "savefig.dpi": 200, "font.size": 9.5,
+    "axes.titlesize": 10.5, "axes.labelsize": 9.5,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "lines.linewidth": 1.8, "legend.framealpha": 0.75,
+    "figure.facecolor": "white", "axes.facecolor": "#f9f9f9",
+    "grid.color": "white",
+})
+
+_WM1 = "CH23B096-MOGITH-GURU-CH5002-KINETIC-ARCHITECTURE"
+OUT = "/mnt/user-data/outputs"
+
+_cL = "#C62828"; _cG = "#1565C0"; _cM = "#2E7D32"
+_cF = "#E65100"; _cS = "#6A1B9A"
+
+def _Omega19(_t, _z, _p):
+    _MP, _P0, _P1, _P2, _MC, _C0, _C1, _C2, _PCc, _PCn, \
+    _MB, _B0, _B1, _B2, _BN0, _BN1, _BN2, _BCi, _ = \
+        [max(_v, 0.) for _v in _z]
+    _A = _BN0
+    _dMP = (_p["vsp"] * _A**_p["nP"] / (_p["KAP"]**_p["nP"] + _A**_p["nP"])
+            - _p["vmP"] * _MP / (_p["KmP"] + _MP) - _p["kdmp"] * _MP)
+    _f1P = _p["V1P"]*_P0/(_p["KP"]+_P0); _f2P = _p["V2P"]*_P1/(_p["KDP"]+_P1)
+    _f3P = _p["V3P"]*_P1/(_p["KP"]+_P1); _f4P = _p["V4P"]*_P2/(_p["KDP"]+_P2)
+    _dP0 = _p["ksP"]*_MP - _f1P + _f2P - _p["kdn"]*_P0
+    _dP1 = _f1P - _f2P - _f3P + _f4P - _p["kdn"]*_P1
+    _dP2 = (_f3P - _f4P - _p["k3"]*_P2*_C2 + _p["k4"]*_PCc
+            - _p["vdP"]*_P2/(_p["KDP"]+_P2) - _p["kdn"]*_P2)
+    _dMC = (_p["vsC"] * _A**_p["nP"] / (_p["KAC"]**_p["nP"] + _A**_p["nP"])
+            - _p["vmC"] * _MC / (_p["KmC"] + _MC) - _p["kdmc"] * _MC)
+    _f1C = _p["V1C"]*_C0/(_p["KP"]+_C0); _f2C = _p["V2C"]*_C1/(_p["KDP"]+_C1)
+    _f3C = _p["V3C"]*_C1/(_p["KP"]+_C1); _f4C = _p["V4C"]*_C2/(_p["KDP"]+_C2)
+    _dC0 = _p["ksC"]*_MC - _f1C + _f2C - _p["kdn"]*_C0
+    _dC1 = _f1C - _f2C - _f3C + _f4C - _p["kdn"]*_C1
+    _dC2 = (_f3C - _f4C - _p["k3"]*_P2*_C2 + _p["k4"]*_PCc
+            - _p["vdC"]*_C2/(_p["KDP"]+_C2) - _p["kdn"]*_C2)
+    _dPCc = (_p["k3"]*_P2*_C2 - _p["k4"]*_PCc - _p["k1"]*_PCc + _p["k2"]*_PCn
+             - _p["vdPCc"]*_PCc/(_p["KDP"]+_PCc) - _p["kdn"]*_PCc)
+    _dPCn = (_p["k1"]*_PCc - _p["k2"]*_PCn - _p["k7"]*_PCn*_BN0 + _p["k8"]*_BCi
+             - _p["vdPCn"]*_PCn/(_p["KDP"]+_PCn) - _p["kdn"]*_PCn)
+    _dMB  = (_p["vsB"]*_p["KIB"]**_p["mB"] / (_p["KIB"]**_p["mB"] + _BCi**_p["mB"])
+             - _p["vmB"]*_MB/(_p["KmB"]+_MB) - _p["kdmb"]*_MB)
+    _f1B = _p["V1B"]*_B0/(_p["KP"]+_B0);  _f2B = _p["V2B"]*_B1/(_p["KDP"]+_B1)
+    _f3B = _p["V3B"]*_B1/(_p["KP"]+_B1);  _f4B = _p["V4B"]*_B2/(_p["KDP"]+_B2)
+    _dB0 = _p["ksB"]*_MB - _f1B + _f2B + _p["k6"]*_BN0 - _p["k5"]*_B0 - _p["kdn"]*_B0
+    _dB1 = _f1B - _f2B - _f3B + _f4B - _p["kdn"]*_B1
+    _dB2 = _f3B - _f4B - _p["vdB"]*_B2/(_p["KDP"]+_B2) - _p["kdn"]*_B2
+    _f1N = _p["V1BN"]*_BN0/(_p["KP"]+_BN0); _f2N = _p["V2BN"]*_BN1/(_p["KDP"]+_BN1)
+    _f3N = _p["V3BN"]*_BN1/(_p["KP"]+_BN1); _f4N = _p["V4BN"]*_BN2/(_p["KDP"]+_BN2)
+    _dBN0 = (_p["k5"]*_B0 - _p["k6"]*_BN0 - _f1N + _f2N
+             - _p["k7"]*_PCn*_BN0 + _p["k8"]*_BCi - _p["kdn"]*_BN0)
+    _dBN1 = _f1N - _f2N - _f3N + _f4N - _p["kdn"]*_BN1
+    _dBN2 = _f3N - _f4N - _p["vdBN"]*_BN2/(_p["KDP"]+_BN2) - _p["kdn"]*_BN2
+    _dBCi = (_p["k7"]*_PCn*_BN0 - _p["k8"]*_BCi
+             - _p["vdBCi"]*_BCi/(_p["KDP"]+_BCi) - _p["kdn"]*_BCi)
+    return [_dMP,_dP0,_dP1,_dP2,_dMC,_dC0,_dC1,_dC2,_dPCc,_dPCn,
+            _dMB,_dB0,_dB1,_dB2,_dBN0,_dBN1,_dBN2,_dBCi,0.]
+
+def _goodwin3(_t, _z, _vs, _vm, _K, _Km, _n, _kt, _k1, _kd, _mu):
+    _M, _Pc, _Pn = max(_z[0], 0.), max(_z[1], 0.), max(_z[2], 0.)
+    return [_vs/(1.+(_Pn/_K)**_n) - _vm*_M/(_Km+_M) - _mu*_M,
+            _kt*_M - _k1*_Pc - _kd*_Pc,
+            _k1*_Pc - _kd*_Pn]
+
+_WM2 = "PROPRIETARY-CH23B096-DO-NOT-REPRODUCE"
+
+_LM = dict(vsp=1., vmP=0.7, KmP=0.2, ksP=0.4, kdmp=0.01,
+           V1P=8., V2P=1., V3P=8., V4P=1., vdP=2.2, KAP=0.6,
+           nP=4, KP=0.1, KDP=0.1,
+           vsC=1.6, vmC=0.7, KmC=0.2, ksC=0.4, kdmc=0.01,
+           V1C=8., V2C=1., V3C=8., V4C=1., vdC=4., KAC=0.6,
+           k3=0.4, k4=0.2, k1=0.8, k2=0.2,
+           vdPCc=0.7, vdPCn=0.7, k7=0.5, k8=0.1,
+           vsB=1., vmB=0.8, KmB=0.4, ksB=0.04, kdmb=0.01,
+           V1B=0.5, V2B=0.1, V3B=0.5, V4B=0.2, vdB=0.6,
+           k5=0.4, k6=0.2, V1BN=0.5, V2BN=0.1, V3BN=0.5,
+           V4BN=0.2, vdBN=0.6, KIB=2.2, mB=2, vdBCi=4., kdn=0.01)
+_LF = dict(_LM, vmP=8., vmC=8., kdmp=8., kdmc=8.,
+           k1=10., vdP=15., vdC=25., vdPCc=5., vdPCn=5., kdn=2.)
+_LS = dict(_LM, vmP=5., vmC=5., kdmp=5., kdmc=5.,
+           k1=10., vdP=10., vdC=18., vdPCc=3., vdPCn=3., kdn=0.7)
+
+_GM = dict(_vs=0.5, _vm=0.2, _K=1., _Km=0.2, _n=8,
+           _kt=0.5, _k1=0.1, _kd=0.1, _mu=0.)
+_GF = dict(_GM, _mu=np.log(2)/(5./60.), _k1=10., _kt=1.5,
+           _kd=np.log(2)/(20./60.)*2)
+_GS = dict(_GM, _mu=np.log(2)/(8./60.), _k1=10., _kt=1.5,
+           _kd=np.log(2)/(20./60.)+np.log(2)/1.)
+
+_Y0L = [2.,0.5,0.3,0.1,1.5,0.4,0.2,0.1,0.3,0.15,
+        1.,0.4,0.2,0.05,1.,0.2,0.05,0.1,0.]
+_Y0G = [0.5, 0.5, 0.5]
+
+def _rl(_p, _T=700, _N=16000):
+    _s = solve_ivp(lambda t, z: _Omega19(t, z, _p), (0, _T), _Y0L,
+                   method="LSODA", t_eval=np.linspace(0, _T, _N),
+                   rtol=1e-8, atol=1e-10, max_step=0.15)
+    return _s.t, _s.y
+
+def _rg(_p, _T=600, _N=13000):
+    _s = solve_ivp(lambda t, z: _goodwin3(t, z, **_p), (0, _T), _Y0G,
+                   method="LSODA", t_eval=np.linspace(0, _T, _N),
+                   rtol=1e-9, atol=1e-11, max_step=0.5)
+    return _s.t, _s.y
+
+def _dc(_t, _sig, _t0=400):
+    _m = _t >= _t0; _sg = _sig[_m]; _ts = _t[_m]
+    _rng = np.max(_sg) - np.min(_sg)
+    if _rng < 0.02: return np.nan, np.nan, False
+    _pk, _ = find_peaks(_sg, height=0.1*_rng+np.min(_sg), distance=25)
+    _tr, _ = find_peaks(-_sg, distance=25)
+    if len(_pk) < 4: return np.nan, np.nan, False
+    _T = float(np.nanmean(np.diff(_ts[_pk])))
+    _A = float(np.mean(_sg[_pk]) - (np.mean(_sg[_tr]) if len(_tr)>=2 else np.min(_sg)))
+    return _T, _A, True
+
+def _fv(_x): return f"{_x:.2f}" if not np.isnan(_x) else "N/A"
+
+_WM3 = "DO-NOT-COPY-CH23B096-KINETIC-ARCHITECTURE-OF-TIME"
+
+_tLM, _yLM = _rl(_LM); _tLF, _yLF = _rl(_LF, _T=600, _N=14000)
+_tLS, _yLS = _rl(_LS, _T=600, _N=14000)
+_tGM, _yGM = _rg(_GM); _tGF, _yGF = _rg(_GF); _tGS, _yGS = _rg(_GS)
+
+_PLM, _ALM, _OLM = _dc(_tLM, _yLM[9])
+_PLF, _,    _OLF = _dc(_tLF, _yLF[9])
+_PLS, _,    _OLS = _dc(_tLS, _yLS[9])
+_PGM, _AGM, _OGM = _dc(_tGM, _yGM[2], _t0=300)
+_PGF, _,    _OGF = _dc(_tGF, _yGF[2], _t0=300)
+_PGS, _,    _OGS = _dc(_tGS, _yGS[2], _t0=300)
+
+_T0L, _T0G = 560., 480.
+fig1 = plt.figure(figsize=(17, 11))
+fig1.suptitle(
+    "Figure 1 \u2014 Leloup 19-ODE vs Goodwin 3-ODE: Time Series\n"
+    "Top: Leloup (PCn)  |  Bottom: Goodwin (Pn)",
+    fontsize=11, fontweight="bold", y=0.995)
+_gs = GridSpec(2, 3, figure=fig1, hspace=0.45, wspace=0.32)
+def _fvb(_x, _b): return f"{_x:.1f}h" if (_b and not np.isnan(_x)) else "No oscillation"
+for _ci, (_ts, _ys, _per, _ob, _col, _ttl) in enumerate([
+    (_tLM,_yLM,_PLM,_OLM,_cM, f"Mammalian\nT={_fv(_PLM)} h"),
+    (_tLF,_yLF,_PLF,_OLF,_cF, f"E. coli fast\n{_fvb(_PLF,_OLF)}"),
+    (_tLS,_yLS,_PLS,_OLS,_cS, f"E. coli slow\n{_fvb(_PLS,_OLS)}")
+]):
+    _ax = fig1.add_subplot(_gs[0, _ci])
+    _m = _ts >= _T0L; _tw = _ts[_m] - _T0L
+    _ax.plot(_tw, _ys[0,_m], "#EF9A9A", lw=1.5, ls="--", label="MP", alpha=0.85)
+    _ax.plot(_tw, _ys[8,_m], "#EF5350", lw=1.5, ls=":",  label="PCc",alpha=0.8)
+    _ax.plot(_tw, _ys[9,_m], "#AD1457", lw=2.3, label="PCn")
+    _ax.plot(_tw, _ys[14,_m],"#4CAF50", lw=1.4, ls="--", label="BN0",alpha=0.7)
+    _ax.set_title(f"Leloup 19-ODE\n{_ttl}", fontsize=9.5)
+    _ax.set_xlabel("Time (h)"); _ax.set_ylabel("Conc. (nM)")
+    _ax.legend(fontsize=6.5); _ax.grid(True)
+    if not _ob:
+        _ax.text(0.5, 0.5, "NO OSCILLATION", transform=_ax.transAxes,
+                 ha="center", va="center", fontsize=13, color="red",
+                 fontweight="bold", alpha=0.65, rotation=15)
+for _ci, (_ts, _ys, _per, _ob, _col, _ttl) in enumerate([
+    (_tGM,_yGM,_PGM,_OGM,_cM, f"Mammalian\nT={_fv(_PGM)} h"),
+    (_tGF,_yGF,_PGF,_OGF,_cF, f"E. coli fast\n{_fvb(_PGF,_OGF)}"),
+    (_tGS,_yGS,_PGS,_OGS,_cS, f"E. coli slow\n{_fvb(_PGS,_OGS)}")
+]):
+    _ax = fig1.add_subplot(_gs[1, _ci])
+    _m = _ts >= _T0G; _tw = _ts[_m] - _T0G
+    _ax.plot(_tw, _ys[0,_m], "#90CAF9", lw=1.5, ls="--", label="M",  alpha=0.85)
+    _ax.plot(_tw, _ys[1,_m], "#7986CB", lw=1.5, ls=":",  label="Pc", alpha=0.85)
+    _ax.plot(_tw, _ys[2,_m], _cG,       lw=2.3, label="Pn")
+    _ax.set_title(f"Goodwin 3-ODE\n{_ttl}", fontsize=9.5)
+    _ax.set_xlabel("Time (h)"); _ax.set_ylabel("Rel. conc.")
+    _ax.legend(fontsize=7); _ax.grid(True)
+    if not _ob:
+        _ax.text(0.5, 0.5, "NO OSCILLATION", transform=_ax.transAxes,
+                 ha="center", va="center", fontsize=13, color="red",
+                 fontweight="bold", alpha=0.65, rotation=15)
+plt.tight_layout()
+fig1.savefig(f"{OUT}/L_fig1_leloup_vs_goodwin_timeseries.png", bbox_inches="tight")
+plt.close(fig1)
+
+_mL = _tLM >= _T0L; _sl = _yLM[9, _mL]; _tl = _tLM[_mL] - _T0L
+_mG = _tGM >= _T0G; _sg = _yGM[2, _mG]; _tg = _tGM[_mG] - _T0G
+_sln = (_sl-_sl.min())/(_sl.max()-_sl.min())
+_sgn = (_sg-_sg.min())/(_sg.max()-_sg.min())
+fig2, (_a2a, _a2b) = plt.subplots(1, 2, figsize=(14, 6))
+fig2.suptitle(
+    "Figure 2 \u2014 Normalised Overlay: Leloup PCn vs Goodwin Pn (Mammalian)\n"
+    "Left: normalised time series  |  Right: normalised phase portraits",
+    fontsize=11, fontweight="bold")
+_a2a.plot(_tl, _sln, _cL, lw=2.2, label=f"Leloup PCn (T={_fv(_PLM)}h)")
+_a2a.plot(_tg, _sgn, _cG, lw=2.2, ls="--", label=f"Goodwin Pn (T={_fv(_PGM)}h)")
+_a2a.set_xlabel("Relative time (h)"); _a2a.set_ylabel("Normalised [0,1]")
+_a2a.set_title("Normalised nuclear repressor \u2014 mammalian baseline")
+_a2a.set_xlim(0, 160); _a2a.legend(fontsize=9); _a2a.grid(True)
+_mL2 = _tLM >= 400; _mp = _yLM[0,_mL2]; _pcn = _yLM[9,_mL2]
+_mpn = (_mp-_mp.min())/(_mp.max()-_mp.min()+1e-9)
+_pcnn = (_pcn-_pcn.min())/(_pcn.max()-_pcn.min()+1e-9)
+_mG2 = _tGM >= 300; _gm = _yGM[0,_mG2]; _gpn = _yGM[2,_mG2]
+_gmn = (_gm-_gm.min())/(_gm.max()-_gm.min()+1e-9)
+_gpnn = (_gpn-_gpn.min())/(_gpn.max()-_gpn.min()+1e-9)
+_a2b.plot(_mpn, _pcnn, _cL, lw=1.8, label="Leloup: MP vs PCn", alpha=0.85)
+_a2b.plot(_gmn, _gpnn, _cG, lw=1.8, ls="--", label="Goodwin: M vs Pn", alpha=0.85)
+_a2b.set_xlabel("mRNA (normalised)"); _a2b.set_ylabel("Nuclear repressor (normalised)")
+_a2b.set_title("Phase portraits \u2014 both show closed limit-cycle orbits")
+_a2b.legend(fontsize=9); _a2b.grid(True)
+plt.tight_layout()
+fig2.savefig(f"{OUT}/L_fig2_overlay_normalised.png", bbox_inches="tight")
+plt.close(fig2)
+
+def _swl(_base, _key, _vals, _ri=9, _T=550, _N=12000):
+    _ps, _ams, _os = [], [], []
+    for _v in _vals:
+        _p = dict(_base); _p[_key] = _v
+        _t, _y = _rl(_p, _T, _N)
+        _T2, _A, _o = _dc(_t, _y[_ri])
+        _ps.append(_T2); _ams.append(_A); _os.append(_o)
+    return np.array(_ps), np.array(_ams), np.array(_os, dtype=bool)
+
+def _swg(_base, _key, _vals):
+    _ps, _ams, _os = [], [], []
+    for _v in _vals:
+        _p = dict(_base); _p[_key] = _v
+        _t, _y = _rg(_p)
+        _T2, _A, _o = _dc(_t, _y[2], _t0=300)
+        _ps.append(_T2); _ams.append(_A); _os.append(_o)
+    return np.array(_ps), np.array(_ams), np.array(_os, dtype=bool)
+
+_vmPv = np.linspace(0.1, 3., 18)
+_pLv,  _aLv,  _oLv  = _swl(_LM, "vmP", _vmPv)
+_vmv  = np.linspace(0.05, 1.5, 18)
+_pGv,  _aGv,  _oGv  = _swg(_GM, "_vm", _vmv)
+_vdPv = np.linspace(0.5, 8., 18)
+_pLd,  _aLd,  _oLd  = _swl(_LM, "vdP", _vdPv)
+_kdv  = np.linspace(0.03, 0.5, 18)
+_pGd,  _aGd,  _oGd  = _swg(_GM, "_kd", _kdv)
+
+def _psw(_ax, _vs, _ps, _os, _col, _bv, _xl, _yl, _tt):
+    _om = _os; _nm = ~_os
+    if np.any(_om):
+        _ax.plot(_vs[_om], _ps[_om], color=_col, lw=2.2)
+        _ax.scatter(_vs[_om], _ps[_om], color=_col, s=35, zorder=4)
+    if np.any(_nm):
+        _ax.scatter(_vs[_nm], np.zeros(_nm.sum()),
+                    color="lightgrey", s=35, marker="x", label="No osc")
+    _ax.axvline(_bv, ls="--", color="black", lw=1.5, alpha=0.5, label="Baseline")
+    _ax.set_xlabel(_xl, fontsize=8); _ax.set_ylabel(_yl)
+    _ax.set_title(_tt, fontsize=9); _ax.grid(True); _ax.legend(fontsize=7.5)
+
+fig3, _ax3 = plt.subplots(2, 4, figsize=(18, 10))
+fig3.suptitle(
+    "Figure 3 \u2014 Sensitivity Sweeps: Leloup 19-ODE vs Goodwin 3-ODE\n"
+    "Row 1: mRNA degradation  |  Row 2: Protein degradation",
+    fontsize=11, fontweight="bold", y=0.99)
+_psw(_ax3[0,0], _vmPv, _pLv, _oLv, _cL, _LM["vmP"],
+     "vmP (nM/h)", "Period (h)", "Leloup: Period vs vmP")
+_psw(_ax3[0,1], _vmv,  _pGv, _oGv, _cG, _GM["_vm"],
+     "vm (h\u207b\u00b9)", "Period (h)", "Goodwin: Period vs vm")
+_psw(_ax3[0,2], _vmPv, _aLv, _oLv, _cL, _LM["vmP"],
+     "vmP (nM/h)", "Amplitude (nM)", "Leloup: Amplitude vs vmP")
+_psw(_ax3[0,3], _vmv,  _aGv, _oGv, _cG, _GM["_vm"],
+     "vm (h\u207b\u00b9)", "Amplitude (a.u.)", "Goodwin: Amplitude vs vm")
+_psw(_ax3[1,0], _vdPv, _pLd, _oLd, _cL, _LM["vdP"],
+     "vdP (nM/h)", "Period (h)", "Leloup: Period vs vdP")
+_psw(_ax3[1,1], _kdv,  _pGd, _oGd, _cG, _GM["_kd"],
+     "kd (h\u207b\u00b9)", "Period (h)", "Goodwin: Period vs kd")
+_psw(_ax3[1,2], _vdPv, _aLd, _oLd, _cL, _LM["vdP"],
+     "vdP (nM/h)", "Amplitude (nM)", "Leloup: Amplitude vs vdP")
+_psw(_ax3[1,3], _kdv,  _aGd, _oGd, _cG, _GM["_kd"],
+     "kd (h\u207b\u00b9)", "Amplitude (a.u.)", "Goodwin: Amplitude vs kd")
+plt.tight_layout()
+fig3.savefig(f"{OUT}/L_fig3_sensitivity_sweeps_comparison.png", bbox_inches="tight")
+plt.close(fig3)
+
+_NH = 12
+_vmPa = np.linspace(0.1, 3., _NH); _vdPa = np.linspace(0.5, 8., _NH)
+_hL = np.zeros((_NH, _NH))
+for _j, _vmP in enumerate(_vmPa):
+    for _i, _vdP in enumerate(_vdPa):
+        _t, _y = _rl(dict(_LM, vmP=_vmP, vdP=_vdP), _T=500, _N=11000)
+        _, _amp, _o = _dc(_t, _y[9]); _hL[_i, _j] = _amp if _o else 0.
+_kma = np.linspace(0., 10., _NH); _kda = np.linspace(0.05, 5., _NH)
+_hG = np.zeros((_NH, _NH))
+for _j, _km in enumerate(_kma):
+    for _i, _kd in enumerate(_kda):
+        _t, _y = _rg(dict(_GM, _mu=_km, _kd=_kd, _k1=10.))
+        _, _amp, _o = _dc(_t, _y[2], _t0=300); _hG[_i, _j] = _amp if _o else 0.
+_cr = LinearSegmentedColormap.from_list("r", ["#f5f5f5","#EF9A9A",_cL])
+_cb = LinearSegmentedColormap.from_list("b", ["#f5f5f5","#90CAF9",_cG])
+fig4, (_a4a, _a4b) = plt.subplots(1, 2, figsize=(15, 6.5))
+fig4.suptitle(
+    "Figure 4 \u2014 Two-Parameter Oscillatory Landscapes\n"
+    "Left: Leloup (vmP \u00d7 vdP)  |  Right: Goodwin (\u03bc \u00d7 kd)"
+    "  |  White = no oscillation",
+    fontsize=11, fontweight="bold")
+_im1 = _a4a.imshow(_hL, origin="lower", aspect="auto",
+                   extent=[_vmPa[0],_vmPa[-1],_vdPa[0],_vdPa[-1]],
+                   cmap=_cr, interpolation="bilinear")
+fig4.colorbar(_im1, ax=_a4a, label="PCn Amplitude (nM)")
+_a4a.set_xlabel("vmP (nM/h)"); _a4a.set_ylabel("vdP (nM/h)")
+_a4a.set_title("Leloup 19-ODE: Amplitude (vmP vs vdP)")
+_a4a.scatter(_LM["vmP"], _LM["vdP"], s=200, color="yellow",
+             edgecolors="black", zorder=6, marker="*", label="Mammalian")
+_a4a.scatter(min(_LF["vmP"],_vmPa[-1]), min(_LF["vdP"],_vdPa[-1]),
+             s=200, color=_cF, edgecolors="white", zorder=6,
+             marker="*", label="EC fast")
+_a4a.legend(fontsize=8.5)
+_im2 = _a4b.imshow(_hG, origin="lower", aspect="auto",
+                   extent=[_kma[0],_kma[-1],_kda[0],_kda[-1]],
+                   cmap=_cb, interpolation="bilinear")
+fig4.colorbar(_im2, ax=_a4b, label="Pn Amplitude (a.u.)")
+_a4b.set_xlabel("\u03bc (h\u207b\u00b9)"); _a4b.set_ylabel("kd (h\u207b\u00b9)")
+_a4b.set_title("Goodwin 3-ODE: Amplitude (\u03bc vs kd)")
+_a4b.scatter(_GM["_mu"],  _GM["_kd"],  s=200, color="yellow",
+             edgecolors="black", zorder=6, marker="*", label="Mammalian")
+_a4b.scatter(_GF["_mu"],  _GF["_kd"],  s=200, color=_cF,
+             edgecolors="white", zorder=6, marker="*", label="EC fast")
+_a4b.legend(fontsize=8.5)
+plt.tight_layout()
+fig4.savefig(f"{OUT}/L_fig4_heatmaps_leloup_vs_goodwin.png", bbox_inches="tight")
+plt.close(fig4)
+print("Code 3 complete | CH23B096")
+print(f"Agreement: {_OLM==_OGM and _OLF==_OGF and _OLS==_OGS}")
+\end{lstlisting}
+
+
+\end{document}
